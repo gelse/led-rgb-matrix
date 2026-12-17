@@ -16,6 +16,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   symbol use the whole segment.
 - GitHub Actions workflow (`.github/workflows/test.yml`) running the full test
   suite on Python 3.11–3.14 for pushes and pull requests.
+- `third_party/rpi-rgb-led-matrix` git submodule pinned to the
+  `gelse/rpi-rgb-led-matrix` fork of `hzeller/rpi-rgb-led-matrix`, plus
+  `tools/update_driver_fork.py` to fast-forward and push the fork and commit
+  submodule updates; documented in `README.md` and `LICENSE`.
 
 ### Changed
 - Minimum supported Python version is now 3.11 (was 3.9).
@@ -23,6 +27,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   directory, and runtime alert symbol PPM assets are packaged with the
   module, so a non-editable `pip install .` works from any directory that
   contains `config/`.
+- Project relicensed from MIT to GPL-2.0-only; the licence file and SBOM now
+  document the GPL-2.0 driver fork/submodule setup.
 
 ## [0.1.0] — initial public release (unreleased)
 
@@ -50,8 +56,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   `config/display.json`).
 
 ### Notes
-- Requires the hzeller/rpi-rgb-led-matrix driver (built) and a Raspberry Pi
-  3 with a Joy-It LED-Matrix01 panel.
+- Requires the `rpi-rgb-led-matrix` driver built from the pinned
+  `third_party/rpi-rgb-led-matrix` submodule (a fork of
+  `hzeller/rpi-rgb-led-matrix`) and a Raspberry Pi 3 with a Joy-It
+  LED-Matrix01 panel.
 - The driver checkout location is supplied via the mandatory
   `led_matrix_driver_root` field in `config/global.json` (no default path,
   no environment variable).

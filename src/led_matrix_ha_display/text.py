@@ -22,7 +22,7 @@ _configured_font_path: Path | None = None
 
 
 def font_path_for_driver_root(driver_root: str | Path) -> Path:
-    """BDF font path inside a hzeller/rpi-rgb-led-matrix checkout."""
+    """BDF font path inside an rpi-rgb-led-matrix driver checkout."""
     return Path(driver_root) / "fonts" / "5x7.bdf"
 
 
@@ -61,9 +61,10 @@ class BdfFont:
         path = Path(path)
         if not path.exists():
             raise RuntimeError(
-                f"font file not found: {path} — the rpi-rgb-led-matrix "
-                "driver project provides the BDF fonts; set "
-                "led_matrix_driver_root in config/global.json to point at its checkout"
+                f"font file not found: {path} — the "
+                "third_party/rpi-rgb-led-matrix driver submodule provides the "
+                "BDF fonts; set led_matrix_driver_root in config/global.json "
+                "to point at its checkout"
             )
         self.path = path
         self.glyphs: dict[int, _Glyph] = {}
@@ -174,8 +175,8 @@ def load_font() -> BdfFont:
         if _configured_font_path is None:
             raise RuntimeError(
                 "led_matrix_driver_root is not configured — set "
-                "led_matrix_driver_root in config/global.json to point at a "
-                "built hzeller/rpi-rgb-led-matrix checkout"
+                "led_matrix_driver_root in config/global.json to point at the "
+                "built third_party/rpi-rgb-led-matrix driver submodule"
             )
         _font = BdfFont(_configured_font_path)
     return _font

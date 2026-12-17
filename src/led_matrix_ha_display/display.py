@@ -1,6 +1,6 @@
 """Display output for the RGB LED matrix.
 
-Runs the `ledcat` binary from the hzeller/rpi-rgb-led-matrix examples as a
+Runs the `ledcat` binary from the rpi-rgb-led-matrix driver submodule as a
 persistent subprocess and feeds it raw RGB24 frames on stdin.
 
 ledcat specifics (from examples-api-use/ledcat.cc):
@@ -23,7 +23,7 @@ FRAME_BYTES = MATRIX_ROWS * MATRIX_COLS * 3  # 12288
 
 
 def ledcat_path_for_driver_root(driver_root: str | Path) -> Path:
-    """ledcat binary path inside a hzeller/rpi-rgb-led-matrix checkout."""
+    """ledcat binary path inside an rpi-rgb-led-matrix driver checkout."""
     return Path(driver_root) / "examples-api-use" / "ledcat"
 
 
@@ -39,15 +39,16 @@ class MatrixDisplay:
         if ledcat_path is None:
             raise RuntimeError(
                 "led_matrix_driver_root is not configured — set "
-                "led_matrix_driver_root in config/global.json to point at a "
-                "built hzeller/rpi-rgb-led-matrix checkout"
+                "led_matrix_driver_root in config/global.json to point at the "
+                "built third_party/rpi-rgb-led-matrix driver submodule"
             )
         ledcat_path = Path(ledcat_path)
         if not ledcat_path.exists():
             raise RuntimeError(
                 f"ledcat binary not found at {ledcat_path}. "
-                "Ensure the rpi-rgb-led-matrix driver project is built, and "
-                "set led_matrix_driver_root in config/global.json to point at its checkout."
+                "Ensure the third_party/rpi-rgb-led-matrix driver submodule is "
+                "built, and set led_matrix_driver_root in config/global.json "
+                "to point at its checkout."
             )
 
         try:

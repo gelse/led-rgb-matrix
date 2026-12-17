@@ -5,29 +5,32 @@ Raspberry Pi 3.
 
 ## TL;DR — install and run
 
-1. Build the LED driver (provides `ledcat` and the BDF fonts):
+1. Clone this repository with its driver submodule and build the LED driver
+   (provides `ledcat` and the BDF fonts):
 
    ```bash
-   git clone https://github.com/hzeller/rpi-rgb-led-matrix.git
-   cd rpi-rgb-led-matrix && make
+   git clone --recurse-submodules https://github.com/gelse/led-rgb-matrix.git
+   cd led-rgb-matrix
+   make -C third_party/rpi-rgb-led-matrix
    ```
 
 2. Enable no-sudo operation (udev rule + capabilities on `ledcat` — see
    [Enable no-sudo operation](#enable-no-sudo-operation)).
 
-3. Clone this repo and create your config:
+3. Create your config:
 
    ```bash
    cp config/global.json.example config/global.json
    cp config/display.json.example config/display.json
    # edit config/global.json: ha_url, ha_token, led_matrix_driver_root
+   # led_matrix_driver_root: /absolute/path/to/led-rgb-matrix/third_party/rpi-rgb-led-matrix
    ```
 
-4. Install and run from the directory containing `config/`:
+4. Install and run from the repository root (the directory containing
+   `config/`):
 
    ```bash
    pip install .             # or: pip install -e . (development)
-   cd /path/to/directory-with-config   # the repo root in a checkout
    led-matrix-ha-display     # or: python3 -m led_matrix_ha_display
    ```
 
@@ -53,23 +56,67 @@ hardware or panel sizes without adaptation.
 
 - Python 3.11 or newer — standard library only, no pip dependencies required
   to run from a clone or an installed package.
-- A built [hzeller/rpi-rgb-led-matrix](https://github.com/hzeller/rpi-rgb-led-matrix)
-  checkout — a hard dependency providing the `ledcat` binary and BDF fonts.
+- The driver is included as the git submodule
+  `third_party/rpi-rgb-led-matrix`, pinned to
+  [gelse/rpi-rgb-led-matrix](https://github.com/gelse/rpi-rgb-led-matrix), a fork
+  of [hzeller/rpi-rgb-led-matrix](https://github.com/hzeller/rpi-rgb-led-matrix).
+  Build it in place; it provides the `ledcat` binary and BDF fonts, and no
+  separate driver checkout is needed.
 - The Python package bundles the alert symbol PPM assets; a non-editable
   `pip install .` does not need the source checkout at runtime.
 
-### Build the driver
+### Clone with the driver submodule
 
 ```bash
-git clone https://github.com/hzeller/rpi-rgb-led-matrix.git
-cd rpi-rgb-led-matrix
-make
+git clone --recurse-submodules https://github.com/gelse/led-rgb-matrix.git
+cd led-rgb-matrix
+```
+
+For an existing checkout that was cloned without the submodule, initialize it:
+
+```bash
+git submodule update --init --recursive
+```
+
+### Build the driver
+
+From the repository root:
+
+```bash
+make -C third_party/rpi-rgb-led-matrix
 ```
 
 `make` builds the library and the examples, including
-`examples-api-use/ledcat`; the BDF fonts ship in `fonts/`. Note the path of the
-checkout — it is the value for `led_matrix_driver_root` in
-`config/global.json`.
+`third_party/rpi-rgb-led-matrix/examples-api-use/ledcat`; the BDF fonts ship in
+`third_party/rpi-rgb-led-matrix/fonts/`. Set `led_matrix_driver_root` in
+`config/global.json` to the absolute path of
+`third_party/rpi-rgb-led-matrix`.
+
+### Update the driver fork
+
+The submodule points to
+[gelse/rpi-rgb-led-matrix](https://github.com/gelse/rpi-rgb-led-matrix), a fork
+of upstream [hzeller/rpi-rgb-led-matrix](https://github.com/hzeller/rpi-rgb-led-matrix).
+The submodule pins a project-controlled copy of the driver while following
+upstream releases as fast-forward updates.
+
+To pull the latest upstream `master`, push the fork, update the submodule
+pointer and commit that update on the current branch:
+
+```bash
+python3 tools/update_driver_fork.py --dry-run   # preview: no changes made
+python3 tools/update_driver_fork.py
+```
+
+The script requires clean tracked changes and a checked-out branch in the
+repository and submodule. It never force-pushes: if the fork has diverged from
+upstream it stops with an error. The superproject commit is not pushed.
+Afterwards rebuild the driver and reapply its capabilities (see
+[Enable no-sudo operation](#enable-no-sudo-operation)):
+
+```bash
+make -C third_party/rpi-rgb-led-matrix
+```
 
 ### Enable no-sudo operation
 
@@ -93,13 +140,13 @@ matrix without `sudo`.
    user is in the `gpio` group (add it with `sudo usermod -aG gpio "$USER"`
    and log out/in if needed).
 
-2. Grant the required capabilities to the `ledcat` binary (use one `setcap`
-   call — `=` replaces the capability set):
+2. Grant the required capabilities to the `ledcat` binary (run from the
+   repository root; use one `setcap` call — `=` replaces the capability set):
 
    ```bash
    printf 'cap_sys_rawio=ep\ncap_sys_nice=ep\n' \
-     | sudo setcap - rpi-rgb-led-matrix/examples-api-use/ledcat
-   getcap rpi-rgb-led-matrix/examples-api-use/ledcat
+     | sudo setcap - third_party/rpi-rgb-led-matrix/examples-api-use/ledcat
+   getcap third_party/rpi-rgb-led-matrix/examples-api-use/ledcat
    # → ... cap_sys_rawio,cap_sys_nice=ep
    ```
 
@@ -131,9 +178,10 @@ In `config/global.json` set at least:
 
 - `ha_url` — your Home Assistant URL,
 - `ha_token` — a Home Assistant long-lived access token,
-- `led_matrix_driver_root` — the absolute path to your built
-  hzeller/rpi-rgb-led-matrix checkout (the directory containing
-  `examples-api-use/ledcat` and `fonts/`).
+- `led_matrix_driver_root` — the absolute path to the built driver checkout
+  (the directory containing `examples-api-use/ledcat` and `fonts/`). For the
+  repository submodule this is
+  `/absolute/path/to/led-rgb-matrix/third_party/rpi-rgb-led-matrix`.
 
 There is no default driver path and no environment variable — the field is
 mandatory and validated at startup.
@@ -217,7 +265,7 @@ geometry, failure states), the stale-while-error grace (validation of
 statistics grace), the compositor, the data store (Entry, ABC,
 in-memory implementation), the background fetcher (plan building, batch
 execution, cadence) and the render-loop sync (equality gating, leaf
-routing).
+routing), and the driver fork update script against local git repositories.
 
 ## Network and access notes
 
@@ -238,6 +286,10 @@ routing).
 
 ## License
 
-[MIT](LICENSE) — Copyright (c) 2026 Werner
+[GPL-2.0-only](LICENSE) — Copyright (C) 2026 Werner Schiller.
 
-Third-party assets and their licences are listed in [SBOM.md](SBOM.md).
+The project is distributed under the GNU General Public License, version 2
+only. The `third_party/rpi-rgb-led-matrix` submodule is a fork of
+[hzeller/rpi-rgb-led-matrix](https://github.com/hzeller/rpi-rgb-led-matrix) and
+is also distributed under GPL-2.0, retaining its upstream licence and notices
+(see [LICENSE](LICENSE) and [SBOM.md](SBOM.md)).

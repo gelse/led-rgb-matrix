@@ -55,15 +55,15 @@ def validate_global(raw: dict,
     if "led_matrix_driver_root" not in raw:
         add("led_matrix_driver_root",
             'missing required key "led_matrix_driver_root"',
-            "path to the root of a built hzeller/rpi-rgb-led-matrix checkout, "
-            'e.g. "/path/to/rpi-rgb-led-matrix"')
+            "path to the built rpi-rgb-led-matrix driver checkout, "
+            'e.g. "/path/to/led-rgb-matrix/third_party/rpi-rgb-led-matrix"')
     else:
         value = raw["led_matrix_driver_root"]
         if not isinstance(value, str) or not value.strip():
             add("led_matrix_driver_root",
                 f"{value!r} must be a non-empty string",
-                "path to the root of a built hzeller/rpi-rgb-led-matrix checkout, "
-                'e.g. "/path/to/rpi-rgb-led-matrix"')
+                "path to the built rpi-rgb-led-matrix driver checkout, "
+                'e.g. "/path/to/led-rgb-matrix/third_party/rpi-rgb-led-matrix"')
         else:
             led_matrix_driver_root = value
 

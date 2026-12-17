@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=77.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "led-matrix-ha-display"
+version = "0.1.0"
+description = "Display Home Assistant sensor data on a 64x64 RGB LED matrix"
+requires-python = ">=3.11"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{name = "Werner Schiller"}]
+keywords = ["led-matrix", "home-assistant", "rgb", "raspberry-pi"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Operating System :: POSIX :: Linux",
+]
+
+[project.scripts]
+led-matrix-ha-display = "led_matrix_ha_display.main:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["led_matrix_ha_display*"]
+
+[tool.setuptools.package-data]
+"led_matrix_ha_display" = ["symbols/*/*.ppm"]

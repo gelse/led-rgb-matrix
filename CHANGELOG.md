@@ -1,0 +1,57 @@
+# Changelog
+
+All notable changes to this project are documented here.
+Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+
+## [Unreleased]
+
+### Added
+- Installation / prerequisites documentation in `README.md` and a detailed
+  configuration reference in `docs/configuration.md`.
+- Multi-resolution alert symbols (`16x16`, `24x24`, `32x32`, `64x64`)
+  generated from SVG sources via `tools/generate_symbols.py`, with
+  per-symbol provenance in `symbols/manifest.json` and `SBOM.md`.
+  ImageMagick is only needed to regenerate symbols, never at runtime.
+- Per-alert `show_text` option (default `true`) to hide the text and let the
+  symbol use the whole segment.
+- GitHub Actions workflow (`.github/workflows/test.yml`) running the full test
+  suite on Python 3.11–3.14 for pushes and pull requests.
+
+### Changed
+- Minimum supported Python version is now 3.11 (was 3.9).
+- Configuration is resolved from `config/` under the current working
+  directory, and runtime alert symbol PPM assets are packaged with the
+  module, so a non-editable `pip install .` works from any directory that
+  contains `config/`.
+
+## [0.1.0] — initial public release (unreleased)
+
+### Added
+- Milestone 1: battery capacity bar for `sensor.battery_capacity`,
+  rendered byte-identical to the original renderer (golden-frame tests).
+- Milestone 2: configurable segments and widgets:
+  - `simplebar` — bar with optional scrolling value text, horizontal or
+    vertical orientation, background, gradients.
+  - `slideshow` — cycles child widgets inside one segment.
+  - `statistics` — multi-series line chart from HA state history.
+  - `alert` — usually invisible; shows active alerts with symbols and text,
+    optional `no_alert_widget` fallback.
+- Strict JSON config validation with explained, aggregated, fix-hinted
+  error messages; unknown keys get did-you-mean suggestions.
+- ❌/❓ failure sprites so runtime Home Assistant problems never kill the
+  display.
+- Stale-while-error grace window (`stale_after`, `stale_brightness`).
+- Fetch/render decoupling: background fetcher thread, thread-safe
+  `InMemoryStore`, revision-woken sync, equality-gated repaints.
+- Automated test suite (stdlib only, no pytest).
+
+### Changed
+- Configuration moved from YAML to JSON (`config/global.json`,
+  `config/display.json`).
+
+### Notes
+- Requires the hzeller/rpi-rgb-led-matrix driver (built) and a Raspberry Pi
+  3 with a Joy-It LED-Matrix01 panel.
+- The driver checkout location is supplied via the mandatory
+  `led_matrix_driver_root` field in `config/global.json` (no default path,
+  no environment variable).

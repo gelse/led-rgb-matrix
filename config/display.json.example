@@ -1,0 +1,24 @@
+{
+  "segments": [
+    {
+      "name": "battery",
+      "top_left": [0, 0],
+      "bottom_right": [63, 63],
+      "outline": { "size": 2, "colour": [255, 255, 255], "brightness": 255 }
+    }
+  ],
+  "widgets": [
+    {
+      "type": "simplebar",
+      "segment": "battery",
+      "entity": "sensor.battery_capacity",
+      "min": 0,
+      "max": 100,
+      "colour": [0, 255, 0],
+      "outline": true,
+      "brightness": 200,
+      "brightness_gradient": [100, 150, 200],
+      "show_value": false
+    }
+  ]
+}

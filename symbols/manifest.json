@@ -1,0 +1,602 @@
+{
+  "source": {
+    "repository": "https://github.com/apancik/public-domain-icons",
+    "commit": "df284bf4bbd52becf5d3cf73791660e3f538a1e3",
+    "licence": "CC0-1.0",
+    "note": "Symbol SVGs are based on public-domain-icons (CC0 / public domain); several were modified and coloured locally. battery_low.svg is self-authored. See each symbol's provenance and symbols/README.md."
+  },
+  "symbols": [
+    {
+      "name": "alert",
+      "description": "Exclamation mark alert",
+      "sizes": [
+        "16x16",
+        "24x24",
+        "32x32",
+        "64x64"
+      ],
+      "provenance": {
+        "source": "https://github.com/apancik/public-domain-icons/blob/df284bf4bbd52becf5d3cf73791660e3f538a1e3/dist/symbol%20bang%20exclamation%20point%20punctuation.svg",
+        "author": "public-domain-icons contributors",
+        "licence": "CC0-1.0",
+        "modified": false
+      }
+    },
+    {
+      "name": "alert2",
+      "description": "Warning triangle / alert",
+      "sizes": [
+        "16x16",
+        "24x24",
+        "32x32",
+        "64x64"
+      ],
+      "provenance": {
+        "source": "https://github.com/apancik/public-domain-icons/blob/df284bf4bbd52becf5d3cf73791660e3f538a1e3/dist/symbol%20alert.svg",
+        "author": "public-domain-icons contributors",
+        "licence": "CC0-1.0",
+        "modified": false
+      }
+    },
+    {
+      "name": "battery_low",
+      "description": "Low battery warning",
+      "sizes": [
+        "16x16",
+        "24x24",
+        "32x32",
+        "64x64"
+      ],
+      "provenance": {
+        "source": "self-authored",
+        "author": "Werner",
+        "licence": "CC0-1.0",
+        "modified": false
+      }
+    },
+    {
+      "name": "check",
+      "description": "Checkmark / OK",
+      "sizes": [
+        "16x16",
+        "24x24",
+        "32x32",
+        "64x64"
+      ],
+      "provenance": {
+        "source": "https://github.com/apancik/public-domain-icons/blob/df284bf4bbd52becf5d3cf73791660e3f538a1e3/dist/symbol%20check%20tick%20checkmark%20punctuation%20correct%20grade.svg",
+        "author": "public-domain-icons contributors",
+        "licence": "CC0-1.0",
+        "modified": false
+      }
+    },
+    {
+      "name": "cloud",
+      "description": "Cloud / cloudy weather",
+      "sizes": [
+        "16x16",
+        "24x24",
+        "32x32",
+        "64x64"
+      ],
+      "provenance": {
+        "source": "https://github.com/apancik/public-domain-icons/blob/df284bf4bbd52becf5d3cf73791660e3f538a1e3/dist/symbol%20cloud%20weather%20butt%20rain.svg",
+        "author": "public-domain-icons contributors; modified by Werner",
+        "licence": "CC0-1.0",
+        "modified": true
+      }
+    },
+    {
+      "name": "contrast",
+      "description": "Contrast / brightness adjustment",
+      "sizes": [
+        "16x16",
+        "24x24",
+        "32x32",
+        "64x64"
+      ],
+      "provenance": {
+        "source": "https://github.com/apancik/public-domain-icons/blob/df284bf4bbd52becf5d3cf73791660e3f538a1e3/dist/symbol%20toggle%20adjust.svg",
+        "author": "public-domain-icons contributors",
+        "licence": "CC0-1.0",
+        "modified": false
+      }
+    },
+    {
+      "name": "delete",
+      "description": "Delete / remove",
+      "sizes": [
+        "16x16",
+        "24x24",
+        "32x32",
+        "64x64"
+      ],
+      "provenance": {
+        "source": "https://github.com/apancik/public-domain-icons/blob/df284bf4bbd52becf5d3cf73791660e3f538a1e3/dist/symbol%20cross%20delete%20remove%20multiply.svg",
+        "author": "public-domain-icons contributors; modified by Werner",
+        "licence": "CC0-1.0",
+        "modified": true
+      }
+    },
+    {
+      "name": "denied",
+      "description": "Denied / restricted",
+      "sizes": [
+        "16x16",
+        "24x24",
+        "32x32",
+        "64x64"
+      ],
+      "provenance": {
+        "source": "https://github.com/apancik/public-domain-icons/blob/df284bf4bbd52becf5d3cf73791660e3f538a1e3/dist/symbol%20denied%20restricted%20private%20no%20entry.svg",
+        "author": "public-domain-icons contributors; modified by Werner",
+        "licence": "CC0-1.0",
+        "modified": true
+      }
+    },
+    {
+      "name": "drop",
+      "description": "Water drop / humidity / leak",
+      "sizes": [
+        "16x16",
+        "24x24",
+        "32x32",
+        "64x64"
+      ],
+      "provenance": {
+        "source": "https://github.com/apancik/public-domain-icons/blob/df284bf4bbd52becf5d3cf73791660e3f538a1e3/dist/symbol%20drop.svg",
+        "author": "public-domain-icons contributors; modified by Werner",
+        "licence": "CC0-1.0",
+        "modified": true
+      }
+    },
+    {
+      "name": "exit",
+      "description": "Exit / leave",
+      "sizes": [
+        "16x16",
+        "24x24",
+        "32x32",
+        "64x64"
+      ],
+      "provenance": {
+        "source": "https://github.com/apancik/public-domain-icons/blob/df284bf4bbd52becf5d3cf73791660e3f538a1e3/dist/symbol%20exit%20leave%20emergency.svg",
+        "author": "public-domain-icons contributors",
+        "licence": "CC0-1.0",
+        "modified": false
+      }
+    },
+    {
+      "name": "eye",
+      "description": "Eye / visibility",
+      "sizes": [
+        "16x16",
+        "24x24",
+        "32x32",
+        "64x64"
+      ],
+      "provenance": {
+        "source": "https://github.com/apancik/public-domain-icons/blob/df284bf4bbd52becf5d3cf73791660e3f538a1e3/dist/symbol%20eye%20pupil%20big%20brother%20surveillance.svg",
+        "author": "public-domain-icons contributors; modified by Werner",
+        "licence": "CC0-1.0",
+        "modified": true
+      }
+    },
+    {
+      "name": "fire",
+      "description": "Fire alert",
+      "sizes": [
+        "16x16",
+        "24x24",
+        "32x32",
+        "64x64"
+      ],
+      "provenance": {
+        "source": "https://github.com/apancik/public-domain-icons/blob/df284bf4bbd52becf5d3cf73791660e3f538a1e3/dist/symbol%20fire.svg",
+        "author": "public-domain-icons contributors; modified by Werner",
+        "licence": "CC0-1.0",
+        "modified": true
+      }
+    },
+    {
+      "name": "gear",
+      "description": "Gear / settings",
+      "sizes": [
+        "16x16",
+        "24x24",
+        "32x32",
+        "64x64"
+      ],
+      "provenance": {
+        "source": "https://github.com/apancik/public-domain-icons/blob/df284bf4bbd52becf5d3cf73791660e3f538a1e3/dist/symbol%20gear%20settings%20preferences.svg",
+        "author": "public-domain-icons contributors",
+        "licence": "CC0-1.0",
+        "modified": false
+      }
+    },
+    {
+      "name": "glasswater",
+      "description": "Drinking water",
+      "sizes": [
+        "16x16",
+        "24x24",
+        "32x32",
+        "64x64"
+      ],
+      "provenance": {
+        "source": "https://github.com/apancik/public-domain-icons/blob/df284bf4bbd52becf5d3cf73791660e3f538a1e3/dist/object%20drinking%20water.svg",
+        "author": "public-domain-icons contributors; modified by Werner",
+        "licence": "CC0-1.0",
+        "modified": true
+      }
+    },
+    {
+      "name": "heart",
+      "description": "Heart / health / favourite",
+      "sizes": [
+        "16x16",
+        "24x24",
+        "32x32",
+        "64x64"
+      ],
+      "provenance": {
+        "source": "https://github.com/apancik/public-domain-icons/blob/df284bf4bbd52becf5d3cf73791660e3f538a1e3/dist/symbol%20heart%20love%20like%20save.svg",
+        "author": "public-domain-icons contributors; modified by Werner",
+        "licence": "CC0-1.0",
+        "modified": true
+      }
+    },
+    {
+      "name": "lightning",
+      "description": "Lightning / electrical",
+      "sizes": [
+        "16x16",
+        "24x24",
+        "32x32",
+        "64x64"
+      ],
+      "provenance": {
+        "source": "https://github.com/apancik/public-domain-icons/blob/df284bf4bbd52becf5d3cf73791660e3f538a1e3/dist/symbol%20bolt%20lightning.svg",
+        "author": "public-domain-icons contributors; modified by Werner",
+        "licence": "CC0-1.0",
+        "modified": true
+      }
+    },
+    {
+      "name": "lock",
+      "description": "Locked / secure",
+      "sizes": [
+        "16x16",
+        "24x24",
+        "32x32",
+        "64x64"
+      ],
+      "provenance": {
+        "source": "https://github.com/apancik/public-domain-icons/blob/df284bf4bbd52becf5d3cf73791660e3f538a1e3/dist/object%20lock%20secure%20private%20safe.svg",
+        "author": "public-domain-icons contributors",
+        "licence": "CC0-1.0",
+        "modified": false
+      }
+    },
+    {
+      "name": "mail",
+      "description": "Mail / message",
+      "sizes": [
+        "16x16",
+        "24x24",
+        "32x32",
+        "64x64"
+      ],
+      "provenance": {
+        "source": "https://github.com/apancik/public-domain-icons/blob/df284bf4bbd52becf5d3cf73791660e3f538a1e3/dist/object%20envelope%20letter%20mail%20stamp%20send%20inbox%20message%20white.svg",
+        "author": "public-domain-icons contributors",
+        "licence": "CC0-1.0",
+        "modified": false
+      }
+    },
+    {
+      "name": "moon",
+      "description": "Moon / night",
+      "sizes": [
+        "16x16",
+        "24x24",
+        "32x32",
+        "64x64"
+      ],
+      "provenance": {
+        "source": "https://github.com/apancik/public-domain-icons/blob/df284bf4bbd52becf5d3cf73791660e3f538a1e3/dist/symbol%20moon%20weather%20shine%20brightness.svg",
+        "author": "public-domain-icons contributors",
+        "licence": "CC0-1.0",
+        "modified": false
+      }
+    },
+    {
+      "name": "music",
+      "description": "Music / audio",
+      "sizes": [
+        "16x16",
+        "24x24",
+        "32x32",
+        "64x64"
+      ],
+      "provenance": {
+        "source": "https://github.com/apancik/public-domain-icons/blob/df284bf4bbd52becf5d3cf73791660e3f538a1e3/dist/symbol%20note%20music%20crotchet%20quaver%20quarter%20note.svg",
+        "author": "public-domain-icons contributors",
+        "licence": "CC0-1.0",
+        "modified": false
+      }
+    },
+    {
+      "name": "no",
+      "description": "No / prohibition",
+      "sizes": [
+        "16x16",
+        "24x24",
+        "32x32",
+        "64x64"
+      ],
+      "provenance": {
+        "source": "https://github.com/apancik/public-domain-icons/blob/df284bf4bbd52becf5d3cf73791660e3f538a1e3/dist/symbol%20no.svg",
+        "author": "public-domain-icons contributors",
+        "licence": "CC0-1.0",
+        "modified": false
+      }
+    },
+    {
+      "name": "noentry",
+      "description": "No entry / do not enter",
+      "sizes": [
+        "16x16",
+        "24x24",
+        "32x32",
+        "64x64"
+      ],
+      "provenance": {
+        "source": "https://github.com/apancik/public-domain-icons/blob/df284bf4bbd52becf5d3cf73791660e3f538a1e3/dist/symbol%20no%20entry%20do%20not%20enter.svg",
+        "author": "public-domain-icons contributors; modified by Werner",
+        "licence": "CC0-1.0",
+        "modified": true
+      }
+    },
+    {
+      "name": "onoff",
+      "description": "Power on/off",
+      "sizes": [
+        "16x16",
+        "24x24",
+        "32x32",
+        "64x64"
+      ],
+      "provenance": {
+        "source": "https://github.com/apancik/public-domain-icons/blob/df284bf4bbd52becf5d3cf73791660e3f538a1e3/dist/symbol%20power%20on%20off.svg",
+        "author": "public-domain-icons contributors",
+        "licence": "CC0-1.0",
+        "modified": false
+      }
+    },
+    {
+      "name": "phone",
+      "description": "Phone / telephone",
+      "sizes": [
+        "16x16",
+        "24x24",
+        "32x32",
+        "64x64"
+      ],
+      "provenance": {
+        "source": "https://github.com/apancik/public-domain-icons/blob/df284bf4bbd52becf5d3cf73791660e3f538a1e3/dist/object%20phone%20telephone%20landline.svg",
+        "author": "public-domain-icons contributors",
+        "licence": "CC0-1.0",
+        "modified": false
+      }
+    },
+    {
+      "name": "play",
+      "description": "Play / start",
+      "sizes": [
+        "16x16",
+        "24x24",
+        "32x32",
+        "64x64"
+      ],
+      "provenance": {
+        "source": "https://github.com/apancik/public-domain-icons/blob/df284bf4bbd52becf5d3cf73791660e3f538a1e3/dist/symbol%20play.svg",
+        "author": "public-domain-icons contributors",
+        "licence": "CC0-1.0",
+        "modified": false
+      }
+    },
+    {
+      "name": "plus",
+      "description": "Plus / add",
+      "sizes": [
+        "16x16",
+        "24x24",
+        "32x32",
+        "64x64"
+      ],
+      "provenance": {
+        "source": "https://github.com/apancik/public-domain-icons/blob/df284bf4bbd52becf5d3cf73791660e3f538a1e3/dist/symbol%20plus%20add%20addition%20maths%20operators.svg",
+        "author": "public-domain-icons contributors",
+        "licence": "CC0-1.0",
+        "modified": false
+      }
+    },
+    {
+      "name": "question",
+      "description": "Question / help",
+      "sizes": [
+        "16x16",
+        "24x24",
+        "32x32",
+        "64x64"
+      ],
+      "provenance": {
+        "source": "https://github.com/apancik/public-domain-icons/blob/df284bf4bbd52becf5d3cf73791660e3f538a1e3/dist/symbol%20information%20question%20help.svg",
+        "author": "public-domain-icons contributors",
+        "licence": "CC0-1.0",
+        "modified": false
+      }
+    },
+    {
+      "name": "recycle",
+      "description": "Recycling",
+      "sizes": [
+        "16x16",
+        "24x24",
+        "32x32",
+        "64x64"
+      ],
+      "provenance": {
+        "source": "https://github.com/apancik/public-domain-icons/blob/df284bf4bbd52becf5d3cf73791660e3f538a1e3/dist/symbol%20recycling.svg",
+        "author": "public-domain-icons contributors; modified by Werner",
+        "licence": "CC0-1.0",
+        "modified": true
+      }
+    },
+    {
+      "name": "repeat",
+      "description": "Repeat / refresh / reload",
+      "sizes": [
+        "16x16",
+        "24x24",
+        "32x32",
+        "64x64"
+      ],
+      "provenance": {
+        "source": "https://github.com/apancik/public-domain-icons/blob/df284bf4bbd52becf5d3cf73791660e3f538a1e3/dist/symbol%20reload%20reload%20refresh.svg",
+        "author": "public-domain-icons contributors",
+        "licence": "CC0-1.0",
+        "modified": false
+      }
+    },
+    {
+      "name": "snowflake",
+      "description": "Snowflake / freezing / cold",
+      "sizes": [
+        "16x16",
+        "24x24",
+        "32x32",
+        "64x64"
+      ],
+      "provenance": {
+        "source": "https://github.com/apancik/public-domain-icons/blob/df284bf4bbd52becf5d3cf73791660e3f538a1e3/dist/object%20snowflake%20snowflake.svg",
+        "author": "public-domain-icons contributors",
+        "licence": "CC0-1.0",
+        "modified": false
+      }
+    },
+    {
+      "name": "square",
+      "description": "Square / stop",
+      "sizes": [
+        "16x16",
+        "24x24",
+        "32x32",
+        "64x64"
+      ],
+      "provenance": {
+        "source": "https://github.com/apancik/public-domain-icons/blob/df284bf4bbd52becf5d3cf73791660e3f538a1e3/dist/symbol%20square%20shape%20geometry%20stop.svg",
+        "author": "public-domain-icons contributors",
+        "licence": "CC0-1.0",
+        "modified": false
+      }
+    },
+    {
+      "name": "star",
+      "description": "Star / favourite",
+      "sizes": [
+        "16x16",
+        "24x24",
+        "32x32",
+        "64x64"
+      ],
+      "provenance": {
+        "source": "https://github.com/apancik/public-domain-icons/blob/df284bf4bbd52becf5d3cf73791660e3f538a1e3/dist/symbol%20star%20star%20like%20save%20favourite.svg",
+        "author": "public-domain-icons contributors",
+        "licence": "CC0-1.0",
+        "modified": false
+      }
+    },
+    {
+      "name": "sun",
+      "description": "Sun / daylight",
+      "sizes": [
+        "16x16",
+        "24x24",
+        "32x32",
+        "64x64"
+      ],
+      "provenance": {
+        "source": "https://github.com/apancik/public-domain-icons/blob/df284bf4bbd52becf5d3cf73791660e3f538a1e3/dist/object%20sun%20weather%20shine%20brightness.svg",
+        "author": "public-domain-icons contributors; modified by Werner",
+        "licence": "CC0-1.0",
+        "modified": true
+      }
+    },
+    {
+      "name": "trash",
+      "description": "Trash / waste",
+      "sizes": [
+        "16x16",
+        "24x24",
+        "32x32",
+        "64x64"
+      ],
+      "provenance": {
+        "source": "https://github.com/apancik/public-domain-icons/blob/df284bf4bbd52becf5d3cf73791660e3f538a1e3/dist/object%20rubbish%20trash%20can%20waste%20bin%20empty.svg",
+        "author": "public-domain-icons contributors",
+        "licence": "CC0-1.0",
+        "modified": false
+      }
+    },
+    {
+      "name": "triangle",
+      "description": "Triangle / warning outline",
+      "sizes": [
+        "16x16",
+        "24x24",
+        "32x32",
+        "64x64"
+      ],
+      "provenance": {
+        "source": "https://github.com/apancik/public-domain-icons/blob/df284bf4bbd52becf5d3cf73791660e3f538a1e3/dist/symbol%20triangle%20empty.svg",
+        "author": "public-domain-icons contributors",
+        "licence": "CC0-1.0",
+        "modified": false
+      }
+    },
+    {
+      "name": "unlock",
+      "description": "Unlocked / insecure",
+      "sizes": [
+        "16x16",
+        "24x24",
+        "32x32",
+        "64x64"
+      ],
+      "provenance": {
+        "source": "https://github.com/apancik/public-domain-icons/blob/df284bf4bbd52becf5d3cf73791660e3f538a1e3/dist/object%20lock%20secure%20private%20safe%20unlocked.svg",
+        "author": "public-domain-icons contributors",
+        "licence": "CC0-1.0",
+        "modified": false
+      }
+    },
+    {
+      "name": "zap",
+      "description": "Zap / lightning bolt",
+      "sizes": [
+        "16x16",
+        "24x24",
+        "32x32",
+        "64x64"
+      ],
+      "provenance": {
+        "source": "https://github.com/apancik/public-domain-icons/blob/df284bf4bbd52becf5d3cf73791660e3f538a1e3/dist/symbol%20zap.svg",
+        "author": "public-domain-icons contributors; modified by Werner",
+        "licence": "CC0-1.0",
+        "modified": true
+      }
+    }
+  ]
+}

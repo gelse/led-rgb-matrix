@@ -1,0 +1,20 @@
+*.pyc
+__pycache__/
+*.egg-info/
+*.env
+.env
+config/global.json
+config/display.json
+.vscode/
+.DS_Store
+DEVSTATE.md
+
+# Local working notes and plans
+AGENT.md
+plans/
+
+# Build artefacts
+build/
+
+# Local review reports
+reports/

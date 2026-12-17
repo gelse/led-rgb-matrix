@@ -13,19 +13,32 @@ the hardware itself.
 
 ## Development setup
 
-1. Clone the repository.
+1. Clone the repository with its driver submodule:
+   ```bash
+   git clone --recurse-submodules https://github.com/gelse/led-rgb-matrix.git
+   cd led-rgb-matrix
+   ```
+   For an existing checkout run `git submodule update --init --recursive`.
 2. Install Python 3.11+ (stdlib only — no pip dependencies).
-3. Build the hzeller/rpi-rgb-led-matrix driver (provides `ledcat` and the
-   BDF fonts) — see the installation prerequisites in `README.md`.
+3. Build the driver in the submodule (provides `ledcat` and the BDF fonts):
+   ```bash
+   make -C third_party/rpi-rgb-led-matrix
+   ```
+   See the installation prerequisites in `README.md` for the no-sudo setup.
 4. Copy the config templates and fill them in:
    ```bash
    cp config/global.json.example config/global.json
    cp config/display.json.example config/display.json
    ```
-   Set `led_matrix_driver_root` in `config/global.json` to your built driver
-   checkout (it is mandatory and has no default or environment-variable
-   override), plus `ha_url` and `ha_token`. Never commit `config/global.json`
-   or `config/display.json` — they contain secrets and are gitignored.
+   Set `led_matrix_driver_root` in `config/global.json` to the absolute path of
+   your built `third_party/rpi-rgb-led-matrix` submodule (it is mandatory and
+   has no default or environment-variable override), plus `ha_url` and
+   `ha_token`. Never commit `config/global.json` or `config/display.json` —
+   they contain secrets and are gitignored.
+5. To update the driver submodule from upstream, use
+   `python3 tools/update_driver_fork.py --dry-run` followed by
+   `python3 tools/update_driver_fork.py` on a clean branch, then rebuild the
+   driver and reapply its capabilities; see the README for details.
 
 ## Running tests
 
@@ -74,4 +87,4 @@ environment error.
 ## License
 
 By contributing, you agree that your contributions will be licensed under
-the MIT License (see `LICENSE`).
+the GNU General Public License, version 2 only (GPL-2.0-only; see `LICENSE`).

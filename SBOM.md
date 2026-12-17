@@ -7,9 +7,9 @@ matrix
 dependencies, external components or symbol provenance change; see
 [`CONTRIBUTING.md`](CONTRIBUTING.md)  
 **Package Manager**: none (Python standard library only)  
-**Runtime**: Python 3.11+ and a built
-[hzeller/rpi-rgb-led-matrix](https://github.com/hzeller/rpi-rgb-led-matrix)
-checkout (external, not bundled)
+**Runtime**: Python 3.11+ and the built `third_party/rpi-rgb-led-matrix`
+submodule ([gelse/rpi-rgb-led-matrix](https://github.com/gelse/rpi-rgb-led-matrix),
+a fork of [hzeller/rpi-rgb-led-matrix](https://github.com/hzeller/rpi-rgb-led-matrix))
 
 ---
 
@@ -41,13 +41,14 @@ runtime.
 
 ### 2.1 Direct Runtime Dependencies
 
-None. The project uses only the Python 3.11+ standard library.
+No Python package dependencies. The project uses only the Python 3.11+
+standard library.
 
-### 2.2 External Runtime Components (not bundled)
+### 2.2 Runtime Components and Third-Party Code
 
 | Component | Version / source | License | Purpose |
 | --------- | ---------------- | ------- | ------- |
-| [hzeller/rpi-rgb-led-matrix](https://github.com/hzeller/rpi-rgb-led-matrix) | Local checkout built separately | See upstream repository | Provides `ledcat` and BDF fonts; hard external prerequisite |
+| [gelse/rpi-rgb-led-matrix](https://github.com/gelse/rpi-rgb-led-matrix) (fork of [hzeller/rpi-rgb-led-matrix](https://github.com/hzeller/rpi-rgb-led-matrix)) | Git submodule at `third_party/rpi-rgb-led-matrix`, pinned commit; built locally with `make` | GPL-2.0 (source headers name version 2; upstream README grants "or any later version") | Provides `ledcat` and BDF fonts; included via the submodule, not copied into the Python package |
 | Python | 3.11 or newer | PSF-2.0 | Runtime interpreter |
 
 ---
@@ -130,8 +131,9 @@ it as **CC0-1.0**.
 
 ### 4.2 Fonts
 
-BDF fonts are supplied by the external `rpi-rgb-led-matrix` checkout and are
-not bundled in this repository.
+BDF fonts are supplied by the `third_party/rpi-rgb-led-matrix` submodule (a fork
+of `hzeller/rpi-rgb-led-matrix`) and are not copied into this repository's
+Python package.
 
 ---
 
@@ -139,12 +141,17 @@ not bundled in this repository.
 
 | Component | License |
 | --------- | ------- |
-| Project source code | MIT (Copyright (c) 2026 Werner Schiller) |
+| Project source code | GPL-2.0-only (Copyright (C) 2026 Werner Schiller) |
+| `third_party/rpi-rgb-led-matrix` submodule (gelse fork of hzeller/rpi-rgb-led-matrix) | GPL-2.0 (upstream copyright and notices retained; upstream README grants "or any later version") |
 | Symbol SVGs and generated PPMs | CC0-1.0 |
 | Runtime Python standard library | PSF-2.0 |
-| External `rpi-rgb-led-matrix` | See upstream repository |
 
-No GPL, LGPL, AGPL or proprietary code is bundled in this repository.
+The project source code is distributed under GPL-2.0-only. The driver
+submodule is distributed under GPL-2.0: its source headers name version 2 and
+the upstream README permits version 2.0 or any later version
+(GPL-2.0-or-later). Symbol assets are CC0-1.0, and the Python standard library
+is PSF-2.0. See [`LICENSE`](LICENSE) for the project licence and the
+submodule's `COPYING` file for upstream driver notices.
 
 ---
 
@@ -153,7 +160,12 @@ No GPL, LGPL, AGPL or proprietary code is bundled in this repository.
 - `python3 tools/generate_symbols.py` regenerates all 37 symbols × 4
   resolutions (148 PPM P6 files) from `symbols/*.svg`.
 - `python3 tests/run_all.py` verifies configuration handling, symbol
-  validation, widgets and rendering.
+  validation, widgets and rendering, including the driver fork update script
+  against local git repositories.
+- `python3 tools/update_driver_fork.py --dry-run` checks the fork and submodule
+  sync without modifying anything.
+- `make -C third_party/rpi-rgb-led-matrix` builds the driver from the pinned
+  submodule.
 - `symbols/manifest.json` is the per-symbol source of truth for descriptions,
   sizes and provenance.
 - `SBOM.md` is hand-maintained (there is no generator script); review it when

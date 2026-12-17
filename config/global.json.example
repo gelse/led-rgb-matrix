@@ -4,5 +4,5 @@
   "update_interval": 30,
   "stale_after": 120,
   "stale_brightness": 128,
-  "led_matrix_driver_root": "/path/to/rpi-rgb-led-matrix"
+  "led_matrix_driver_root": "/path/to/led-rgb-matrix/third_party/rpi-rgb-led-matrix"
 }

@@ -14,15 +14,16 @@ jobs:
         python-version: ["3.11", "3.12", "3.13", "3.14"]
     steps:
       - uses: actions/checkout@v4
+        with:
+          submodules: recursive
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python-version }}
       - name: Prepare config and driver fonts for tests
         run: |
-          git clone --depth 1 https://github.com/hzeller/rpi-rgb-led-matrix.git /tmp/rpi-rgb-led-matrix
           cp config/global.json.example config/global.json
           cp config/display.json.example config/display.json
-          sed -i 's|/path/to/rpi-rgb-led-matrix|/tmp/rpi-rgb-led-matrix|' config/global.json
+          sed -i "s|/path/to/led-rgb-matrix/third_party/rpi-rgb-led-matrix|$GITHUB_WORKSPACE/third_party/rpi-rgb-led-matrix|" config/global.json
       - name: Run test suite
         run: python3 tests/run_all.py

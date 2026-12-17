@@ -21,9 +21,11 @@ Connection and runtime settings:
 - `ha_token` — Home Assistant long-lived access token (non-empty).
 - `update_interval` — fetch cadence in seconds (number > 0): the start-to-start
   period of the background fetch thread.
-- `led_matrix_driver_root` — **required**. Path to the root of a built
-  [hzeller/rpi-rgb-led-matrix](https://github.com/hzeller/rpi-rgb-led-matrix)
-  checkout (the directory containing `examples-api-use/ledcat` and `fonts/`).
+- `led_matrix_driver_root` — **required**. Path to the root of the built
+  `rpi-rgb-led-matrix` driver checkout (the directory containing
+  `examples-api-use/ledcat` and `fonts/`). For the repository submodule this
+  is `/absolute/path/to/led-rgb-matrix/third_party/rpi-rgb-led-matrix`, a fork
+  of [hzeller/rpi-rgb-led-matrix](https://github.com/hzeller/rpi-rgb-led-matrix).
 - `stale_after` — optional, integer ≥ 0, default 120. Stale-while-error grace
   window in seconds; `0` disables the grace window.
 - `stale_brightness` — optional, integer 0–255, default 128. Level the grace

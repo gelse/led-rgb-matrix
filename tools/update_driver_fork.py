@@ -88,6 +88,16 @@ def _resolve_commit(cwd: Path, ref: str) -> str:
     return _git(cwd, "rev-parse", "--verify", f"{ref}^{{commit}}").stdout.strip()
 
 
+def _require_commit_identity(cwd: Path, label: str) -> None:
+    for ident in ("GIT_AUTHOR_IDENT", "GIT_COMMITTER_IDENT"):
+        result = _git(cwd, "var", ident, check=False)
+        if result.returncode != 0:
+            raise UpdateError(
+                f"no git commit identity configured for {label}; set "
+                "user.name and user.email before running this script"
+            )
+
+
 def _gitlink_commit(project_root: Path, submodule_rel: str) -> str:
     entry = _git(
         project_root, "ls-tree", "HEAD", "--", submodule_rel
@@ -200,6 +210,9 @@ def update_driver_fork(
             dry_run=True,
         )
 
+    if changed:
+        _require_commit_identity(project_root, "superproject")
+
     if push_needed:
         _git(
             submodule,
@@ -215,8 +228,6 @@ def update_driver_fork(
         )
         fork_pushed = True
 
-    _git(submodule, "checkout", "--detach", target_commit)
-
     if not changed:
         return UpdateResult(
             changed=False,
@@ -231,6 +242,8 @@ def update_driver_fork(
             parent_branch=parent_branch,
             dry_run=False,
         )
+
+    _git(submodule, "checkout", "--detach", target_commit)
 
     _git(project_root, "add", "--", submodule_rel)
     staged = _git(

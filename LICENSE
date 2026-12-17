@@ -20,8 +20,9 @@ This repository includes the Git submodule `third_party/rpi-rgb-led-matrix`,
 which points to https://github.com/gelse/rpi-rgb-led-matrix — a fork of
 https://github.com/hzeller/rpi-rgb-led-matrix. The driver submodule is
 distributed under the GNU General Public License version 2 (see its own
-COPYING file) and retains its original upstream licensing and copyright
-notices. The fork is kept in sync with upstream by
+COPYING file): its source headers name version 2, while the upstream README
+additionally permits version 2.0 or any later version. It retains its original
+upstream licensing and copyright notices. The fork is kept in sync with upstream by
 `tools/update_driver_fork.py`; see README.md for the update workflow.
 
 The full text of version 2 of the GNU General Public License follows.

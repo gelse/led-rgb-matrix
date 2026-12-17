@@ -48,7 +48,7 @@ standard library.
 
 | Component | Version / source | License | Purpose |
 | --------- | ---------------- | ------- | ------- |
-| [gelse/rpi-rgb-led-matrix](https://github.com/gelse/rpi-rgb-led-matrix) (fork of [hzeller/rpi-rgb-led-matrix](https://github.com/hzeller/rpi-rgb-led-matrix)) | Git submodule at `third_party/rpi-rgb-led-matrix`, pinned commit; built locally with `make` | GPL-2.0-only | Provides `ledcat` and BDF fonts; included via the submodule, not copied into the Python package |
+| [gelse/rpi-rgb-led-matrix](https://github.com/gelse/rpi-rgb-led-matrix) (fork of [hzeller/rpi-rgb-led-matrix](https://github.com/hzeller/rpi-rgb-led-matrix)) | Git submodule at `third_party/rpi-rgb-led-matrix`, pinned commit; built locally with `make` | GPL-2.0 (source headers name version 2; upstream README grants "or any later version") | Provides `ledcat` and BDF fonts; included via the submodule, not copied into the Python package |
 | Python | 3.11 or newer | PSF-2.0 | Runtime interpreter |
 
 ---
@@ -142,14 +142,16 @@ Python package.
 | Component | License |
 | --------- | ------- |
 | Project source code | GPL-2.0-only (Copyright (C) 2026 Werner Schiller) |
-| `third_party/rpi-rgb-led-matrix` submodule (gelse fork of hzeller/rpi-rgb-led-matrix) | GPL-2.0-only (upstream copyright and notices retained in the submodule) |
+| `third_party/rpi-rgb-led-matrix` submodule (gelse fork of hzeller/rpi-rgb-led-matrix) | GPL-2.0 (upstream copyright and notices retained; upstream README grants "or any later version") |
 | Symbol SVGs and generated PPMs | CC0-1.0 |
 | Runtime Python standard library | PSF-2.0 |
 
-The project source code and the driver submodule are distributed under
-GPL-2.0-only. Symbol assets are CC0-1.0, and the Python standard library is
-PSF-2.0. See [`LICENSE`](LICENSE) for the project licence and the submodule's
-`COPYING` file for upstream driver notices.
+The project source code is distributed under GPL-2.0-only. The driver
+submodule is distributed under GPL-2.0: its source headers name version 2 and
+the upstream README permits version 2.0 or any later version
+(GPL-2.0-or-later). Symbol assets are CC0-1.0, and the Python standard library
+is PSF-2.0. See [`LICENSE`](LICENSE) for the project licence and the
+submodule's `COPYING` file for upstream driver notices.
 
 ---
 

@@ -109,8 +109,9 @@ python3 tools/update_driver_fork.py
 ```
 
 The script requires clean tracked changes and a checked-out branch in the
-repository and submodule. It never force-pushes: if the fork has diverged from
-upstream it stops with an error. The superproject commit is not pushed.
+superproject, and clean tracked changes in an initialised submodule. It never
+force-pushes: if the fork has diverged from upstream, or is ahead of it, it
+stops with an error. The superproject commit is not pushed.
 Afterwards rebuild the driver and reapply its capabilities (see
 [Enable no-sudo operation](#enable-no-sudo-operation)):
 

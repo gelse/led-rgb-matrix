@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import importlib.util
+import os
 import subprocess
 import sys
 import tempfile
@@ -158,6 +159,7 @@ def test_update_is_idempotent_when_already_in_sync():
         assert first.changed is True
         parent_after_first = _rev(repos["parent"])
 
+        _git(repos["submodule"], "checkout", "-b", "driver-branch")
         second = _update(repos)
 
         assert second.changed is False
@@ -166,6 +168,10 @@ def test_update_is_idempotent_when_already_in_sync():
         assert second.commit_created is False
         assert second.commit_hash is None
         assert _rev(repos["parent"]) == parent_after_first
+        assert (
+            _git(repos["submodule"], "symbolic-ref", "--short", "HEAD").stdout.strip()
+            == "driver-branch"
+        )
 
 
 def test_dry_run_reports_without_modifying_repositories():
@@ -223,3 +229,117 @@ def test_update_refuses_diverged_fork_without_pushing():
         assert _rev(repos["fork_bare"], "refs/heads/master") == fork_head
         assert _rev(repos["parent"]) == old_parent
         assert _rev(repos["submodule"]) == old_submodule
+
+
+def test_update_refuses_fork_ahead_of_upstream_without_pushing():
+    with tempfile.TemporaryDirectory() as tmp:
+        repos = _make_repos(Path(tmp))
+        fork_work = Path(tmp) / "fork-work"
+        _git(Path(tmp), "clone", str(repos["fork_bare"]), str(fork_work))
+        _configure_identity(fork_work)
+        (fork_work / "fork-only.c").write_text("fork change\n", encoding="utf-8")
+        _git(fork_work, "add", "fork-only.c")
+        _git(fork_work, "commit", "-m", "Fork-only change")
+        _git(fork_work, "push", "origin", "master")
+        fork_head = _rev(repos["fork_bare"], "refs/heads/master")
+
+        old_parent = _rev(repos["parent"])
+        old_submodule = _rev(repos["submodule"])
+
+        try:
+            _update(repos)
+        except UPDATE_MODULE.UpdateError as exc:
+            assert "ahead of upstream" in str(exc)
+        else:
+            raise AssertionError("fork ahead of upstream should be rejected")
+
+        assert _rev(repos["fork_bare"], "refs/heads/master") == fork_head
+        assert _rev(repos["parent"]) == old_parent
+        assert _rev(repos["submodule"]) == old_submodule
+
+
+def test_update_refuses_detached_superproject_head():
+    with tempfile.TemporaryDirectory() as tmp:
+        repos = _make_repos(Path(tmp))
+        _advance_upstream(repos, "driver v2\n", "Second driver change")
+        _git(repos["parent"], "checkout", "--detach", "HEAD")
+
+        try:
+            _update(repos)
+        except UPDATE_MODULE.UpdateError as exc:
+            assert "detached HEAD" in str(exc)
+        else:
+            raise AssertionError("detached superproject HEAD should be rejected")
+
+
+def test_update_refuses_without_commit_identity_before_pushing():
+    with tempfile.TemporaryDirectory() as tmp:
+        repos = _make_repos(Path(tmp))
+        fork_work = Path(tmp) / "fork-work"
+        _git(Path(tmp), "clone", str(repos["fork_bare"]), str(fork_work))
+        _configure_identity(fork_work)
+        _git(repos["parent"], "config", "--unset", "user.name")
+        _git(repos["parent"], "config", "--unset", "user.email")
+        old_fork = _rev(repos["fork_bare"], "refs/heads/master")
+        old_parent = _rev(repos["parent"])
+        _advance_upstream(repos, "driver v2\n", "Second driver change")
+
+        home = Path(tmp) / "empty-home"
+        home.mkdir()
+        keys = (
+            "HOME",
+            "EMAIL",
+            "XDG_CONFIG_HOME",
+            "GIT_CONFIG_GLOBAL",
+            "GIT_CONFIG_NOSYSTEM",
+            "GIT_AUTHOR_NAME",
+            "GIT_AUTHOR_EMAIL",
+            "GIT_COMMITTER_NAME",
+            "GIT_COMMITTER_EMAIL",
+        )
+        saved = {key: os.environ.get(key) for key in keys}
+        try:
+            for key in keys:
+                os.environ.pop(key, None)
+            os.environ.update(
+                {
+                    "HOME": str(home),
+                    "GIT_CONFIG_NOSYSTEM": "1",
+                    "GIT_CONFIG_GLOBAL": str(home / "gitconfig"),
+                }
+            )
+            try:
+                _update(repos)
+            except UPDATE_MODULE.UpdateError as exc:
+                assert "commit identity" in str(exc)
+            else:
+                raise AssertionError("missing commit identity should be rejected")
+        finally:
+            for key, value in saved.items():
+                if value is None:
+                    os.environ.pop(key, None)
+                else:
+                    os.environ[key] = value
+
+        assert _rev(repos["fork_bare"], "refs/heads/master") == old_fork
+        assert _rev(repos["parent"]) == old_parent
+
+
+def test_gitlink_commit_rejects_non_submodule_path():
+    with tempfile.TemporaryDirectory() as tmp:
+        repos = _make_repos(Path(tmp))
+        (repos["parent"] / "README.md").write_text("docs\n", encoding="utf-8")
+        _git(repos["parent"], "add", "README.md")
+        _git(repos["parent"], "commit", "-m", "Add README")
+
+        assert (
+            UPDATE_MODULE._gitlink_commit(repos["parent"], "third_party/driver")
+            == _rev(repos["submodule"])
+        )
+        for path in ("README.md", "missing/path"):
+            try:
+                UPDATE_MODULE._gitlink_commit(repos["parent"], path)
+            except UPDATE_MODULE.UpdateError as exc:
+                assert "not a git submodule" in str(exc)
+            else:
+                raise AssertionError(f"{path} should not be accepted as a gitlink")

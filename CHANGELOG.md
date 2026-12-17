@@ -28,7 +28,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   module, so a non-editable `pip install .` works from any directory that
   contains `config/`.
 - Project relicensed from MIT to GPL-2.0-only; the licence file and SBOM now
-  document the GPL-2.0 driver fork/submodule setup.
+  document the GPL-2.0-only project licence and the GPL-2.0 driver
+  fork/submodule setup.
 
 ## [0.1.0] — initial public release (unreleased)
 

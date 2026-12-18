@@ -23,6 +23,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 - Minimum supported Python version is now 3.11 (was 3.9).
+- README installation instructions now install into a virtual environment
+  (`.venv/`, gitignored) to avoid PEP 668 externally-managed-environment
+  failures on Ubuntu.
 - Removed the `led_matrix_driver_root` setting from `config/global.json`;
   the driver is resolved at the fixed relative path
   `third_party/rpi-rgb-led-matrix` under the working directory.

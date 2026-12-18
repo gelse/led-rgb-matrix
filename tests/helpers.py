@@ -16,27 +16,15 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
 from led_matrix_ha_display.ha_client import EntityResult, HistoryResult  # noqa: E402
-from led_matrix_ha_display.config import load_global_config  # noqa: E402
 from led_matrix_ha_display.text import configure_font  # noqa: E402
-from led_matrix_ha_display.validation import validate  # noqa: E402
 
 
 PROJECT = Path(__file__).resolve().parent.parent
 
 
 def configure_font_for_tests() -> None:
-    """Configure the BDF font from config/global.json (no hardcoded path)."""
-    raw = load_global_config(PROJECT / "config" / "global.json")
-    settings, _, _, problems = validate(raw, {"segments": [], "widgets": []})
-    if problems or settings is None:
-        root = raw.get("led_matrix_driver_root")
-        if not (isinstance(root, str) and root.strip()):
-            raise RuntimeError(
-                "led_matrix_driver_root not configured in config/global.json"
-            )
-        configure_font(root)
-        return
-    configure_font(settings.led_matrix_driver_root)
+    """Configure the BDF font from the driver submodule relative path."""
+    configure_font()
 
 
 # Configure on import so widget-building tests work when run standalone.

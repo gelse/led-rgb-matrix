@@ -30,11 +30,11 @@ the hardware itself.
    cp config/global.json.example config/global.json
    cp config/display.json.example config/display.json
    ```
-   Set `led_matrix_driver_root` in `config/global.json` to the absolute path of
-   your built `third_party/rpi-rgb-led-matrix` submodule (it is mandatory and
-   has no default or environment-variable override), plus `ha_url` and
-   `ha_token`. Never commit `config/global.json` or `config/display.json` —
-   they contain secrets and are gitignored.
+   Set `ha_url` and `ha_token` in `config/global.json`. The driver is
+   resolved automatically from the relative path
+   `third_party/rpi-rgb-led-matrix` under the repository root (no config key
+   or environment-variable override). Never commit `config/global.json` or
+   `config/display.json` — they contain secrets and are gitignored.
 5. To update the driver submodule from upstream, use
    `python3 tools/update_driver_fork.py --dry-run` followed by
    `python3 tools/update_driver_fork.py` on a clean branch, then rebuild the

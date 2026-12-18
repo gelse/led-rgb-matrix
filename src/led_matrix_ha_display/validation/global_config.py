@@ -7,8 +7,7 @@ from .common import (GLOBAL_FILE, Problem, check_brightness, is_int,
                      is_number, unknown_keys)
 
 GLOBAL_KEYS = frozenset({"ha_url", "ha_token", "update_interval",
-                        "stale_after", "stale_brightness",
-                        "led_matrix_driver_root"})
+                        "stale_after", "stale_brightness"})
 # Effective stale_after when the key is absent (validation fills it in).
 DEFAULT_STALE_AFTER = 120
 # Effective stale_brightness when the key is absent (validation fills it in).
@@ -50,22 +49,6 @@ def validate_global(raw: dict,
         elif not token:
             add("ha_token", "must be a non-empty string",
                 "paste the long-lived access token from Home Assistant")
-
-    led_matrix_driver_root = None
-    if "led_matrix_driver_root" not in raw:
-        add("led_matrix_driver_root",
-            'missing required key "led_matrix_driver_root"',
-            "path to the built rpi-rgb-led-matrix driver checkout, "
-            'e.g. "/path/to/led-rgb-matrix/third_party/rpi-rgb-led-matrix"')
-    else:
-        value = raw["led_matrix_driver_root"]
-        if not isinstance(value, str) or not value.strip():
-            add("led_matrix_driver_root",
-                f"{value!r} must be a non-empty string",
-                "path to the built rpi-rgb-led-matrix driver checkout, "
-                'e.g. "/path/to/led-rgb-matrix/third_party/rpi-rgb-led-matrix"')
-        else:
-            led_matrix_driver_root = value
 
     interval = None
     if "update_interval" not in raw:
@@ -136,5 +119,4 @@ def validate_global(raw: dict,
         update_interval=float(raw["update_interval"]),
         stale_after=float(stale_after),
         stale_brightness=float(stale_brightness),
-        led_matrix_driver_root=led_matrix_driver_root,
     )

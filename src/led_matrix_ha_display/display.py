@@ -17,13 +17,21 @@ from __future__ import annotations
 import subprocess
 from pathlib import Path
 
+from .config import DRIVER_SUBMODULE_PATH
+
 MATRIX_ROWS = 64
 MATRIX_COLS = 64
 FRAME_BYTES = MATRIX_ROWS * MATRIX_COLS * 3  # 12288
 
 
-def ledcat_path_for_driver_root(driver_root: str | Path) -> Path:
-    """ledcat binary path inside an rpi-rgb-led-matrix driver checkout."""
+def ledcat_path_for_driver_root(
+    driver_root: str | Path = DRIVER_SUBMODULE_PATH,
+) -> Path:
+    """ledcat binary path inside the driver submodule checkout.
+
+    Defaults to the fixed relative submodule path
+    ``third_party/rpi-rgb-led-matrix`` under the current working directory.
+    """
     return Path(driver_root) / "examples-api-use" / "ledcat"
 
 
@@ -37,18 +45,15 @@ class MatrixDisplay:
         self.frame_bytes = rows * cols * 3
 
         if ledcat_path is None:
-            raise RuntimeError(
-                "led_matrix_driver_root is not configured — set "
-                "led_matrix_driver_root in config/global.json to point at the "
-                "built third_party/rpi-rgb-led-matrix driver submodule"
-            )
+            ledcat_path = ledcat_path_for_driver_root()
         ledcat_path = Path(ledcat_path)
         if not ledcat_path.exists():
             raise RuntimeError(
-                f"ledcat binary not found at {ledcat_path}. "
-                "Ensure the third_party/rpi-rgb-led-matrix driver submodule is "
-                "built, and set led_matrix_driver_root in config/global.json "
-                "to point at its checkout."
+                f"ledcat binary not found at {ledcat_path}. The driver "
+                f"submodule lives at {DRIVER_SUBMODULE_PATH} relative to the "
+                "working directory; initialise and build it with: "
+                "git submodule update --init --recursive && "
+                f"make -C {DRIVER_SUBMODULE_PATH}"
             )
 
         try:

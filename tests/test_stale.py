@@ -26,8 +26,7 @@ from led_matrix_ha_display.widgets import base as widgets_base  # noqa: E402
 
 SEG = Segment("battery", 0, 0, 63, 63)
 GOOD_GLOBAL = {"ha_url": "http://homeassistant.local:8123", "ha_token": "tok",
-               "update_interval": 30,
-               "led_matrix_driver_root": "/opt/rpi-rgb-led-matrix"}
+               "update_interval": 30}
 EMPTY_DISPLAY = {"segments": [], "widgets": []}
 
 GUARD_EXPLICIT = (

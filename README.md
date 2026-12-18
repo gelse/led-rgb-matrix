@@ -22,8 +22,7 @@ Raspberry Pi 3.
    ```bash
    cp config/global.json.example config/global.json
    cp config/display.json.example config/display.json
-   # edit config/global.json: ha_url, ha_token, led_matrix_driver_root
-   # led_matrix_driver_root: /absolute/path/to/led-rgb-matrix/third_party/rpi-rgb-led-matrix
+   # edit config/global.json: ha_url, ha_token
    ```
 
 4. Install and run from the repository root (the directory containing
@@ -88,9 +87,9 @@ make -C third_party/rpi-rgb-led-matrix
 
 `make` builds the library and the examples, including
 `third_party/rpi-rgb-led-matrix/examples-api-use/ledcat`; the BDF fonts ship in
-`third_party/rpi-rgb-led-matrix/fonts/`. Set `led_matrix_driver_root` in
-`config/global.json` to the absolute path of
-`third_party/rpi-rgb-led-matrix`.
+`third_party/rpi-rgb-led-matrix/fonts/`. The program resolves the driver at
+the fixed relative path `third_party/rpi-rgb-led-matrix` under the current
+working directory; no config setting is needed.
 
 ### Update the driver fork
 
@@ -160,9 +159,9 @@ matrix without `sudo`.
 
 Configuration is read from `config/global.json` and `config/display.json`
 under the **current working directory**, so start `led-matrix-ha-display`
-from the directory that contains `config/` (the repository root in a clone, or
-any runtime directory with a `config/` directory). There is no environment
-variable or CLI option to change the config directory.
+from the repository root (or a runtime directory that also contains both
+`config/` and the built `third_party/rpi-rgb-led-matrix` driver). There is no
+environment variable or CLI option to change the config directory.
 
 Copy the committed templates and edit them:
 
@@ -171,21 +170,18 @@ cp config/global.json.example config/global.json
 cp config/display.json.example config/display.json
 ```
 
-To run from a different directory, copy the two `config/*.json` files into
-`config/` there (or copy the `.example` templates from the repository) and
-start the command from that directory.
+To run from a different directory, put the two `config/*.json` files there
+and make the built driver available at `third_party/rpi-rgb-led-matrix`
+(relative to that directory), then start the command from there.
 
-In `config/global.json` set at least:
+In `config/global.json` set:
 
 - `ha_url` — your Home Assistant URL,
-- `ha_token` — a Home Assistant long-lived access token,
-- `led_matrix_driver_root` — the absolute path to the built driver checkout
-  (the directory containing `examples-api-use/ledcat` and `fonts/`). For the
-  repository submodule this is
-  `/absolute/path/to/led-rgb-matrix/third_party/rpi-rgb-led-matrix`.
+- `ha_token` — a Home Assistant long-lived access token.
 
-There is no default driver path and no environment variable — the field is
-mandatory and validated at startup.
+The driver checkout is not configurable: the program always uses the built
+submodule at `third_party/rpi-rgb-led-matrix` relative to the current working
+directory (the repository root). There is no environment variable override.
 
 Create the token in Home Assistant under **Profile → Security → Long-Lived
 Access Tokens** (older versions: **Profile → Long-Lived Access Tokens**). The

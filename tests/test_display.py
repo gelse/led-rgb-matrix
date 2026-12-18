@@ -11,8 +11,16 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
 from led_matrix_ha_display import main as main_mod  # noqa: E402
 from led_matrix_ha_display import validation as validation_mod  # noqa: E402
-from led_matrix_ha_display.display import MatrixDisplay  # noqa: E402
+from led_matrix_ha_display.display import (  # noqa: E402
+    MatrixDisplay,
+    ledcat_path_for_driver_root,
+)
 from led_matrix_ha_display.widgets import alert as alert_mod  # noqa: E402
+
+
+def test_default_ledcat_path_is_relative_submodule():
+    assert ledcat_path_for_driver_root() == Path(
+        "third_party/rpi-rgb-led-matrix/examples-api-use/ledcat")
 
 
 def test_popen_oserror_becomes_runtime_error():
@@ -34,7 +42,6 @@ def test_main_prints_error_and_exits_1_for_malformed_symbol():
         "ha_url": "http://ha.local:8123",
         "ha_token": "tok",
         "update_interval": 30,
-        "led_matrix_driver_root": "/tmp/driver",
     }
     raw_display = {
         "segments": [{"name": "main", "top_left": [0, 0],
@@ -57,7 +64,7 @@ def test_main_prints_error_and_exits_1_for_malformed_symbol():
         (root / "broken" / "16x16.ppm").write_bytes(b"P6\n16 16\n255\nshort")
         main_mod.load_global_config = lambda: raw_global
         main_mod.load_display_config = lambda: raw_display
-        main_mod.configure_font = lambda driver_root: None
+        main_mod.configure_font = lambda: None
         logging.basicConfig = lambda **kwargs: None
         validation_mod.SYMBOLS_DIR = root
         alert_mod.SYMBOLS_DIR = root

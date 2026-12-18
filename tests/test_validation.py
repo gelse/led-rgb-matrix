@@ -11,8 +11,7 @@ from led_matrix_ha_display.validation import validate  # noqa: E402
 from led_matrix_ha_display.widgets.alert import parse_condition  # noqa: E402
 
 GOOD_GLOBAL = {"ha_url": "http://homeassistant.local:8123", "ha_token": "tok",
-               "update_interval": 30,
-               "led_matrix_driver_root": "/opt/rpi-rgb-led-matrix"}
+               "update_interval": 30}
 
 
 def run(display, global_cfg=None):
@@ -60,32 +59,12 @@ def test_empty_lists_are_valid():
     assert segments == [] and widgets == []
 
 
-def test_missing_led_matrix_driver_root():
+def test_legacy_led_matrix_driver_root_rejected():
     cfg = dict(GOOD_GLOBAL)
-    del cfg["led_matrix_driver_root"]
+    cfg["led_matrix_driver_root"] = "/opt/rpi-rgb-led-matrix"
     msgs = messages(run(good_display(), cfg))
-    assert any('missing required key "led_matrix_driver_root"' in m for m in msgs)
-    assert any("config/global.json" in m for m in msgs)
-
-
-def test_empty_led_matrix_driver_root_rejected():
-    cfg = dict(GOOD_GLOBAL)
-    cfg["led_matrix_driver_root"] = ""
-    msgs = messages(run(good_display(), cfg))
-    assert any("led_matrix_driver_root" in m and "non-empty" in m for m in msgs)
-
-
-def test_non_string_led_matrix_driver_root_rejected():
-    cfg = dict(GOOD_GLOBAL)
-    cfg["led_matrix_driver_root"] = 123
-    msgs = messages(run(good_display(), cfg))
-    assert any("led_matrix_driver_root" in m and "non-empty string" in m for m in msgs)
-
-
-def test_led_matrix_driver_root_present_in_settings():
-    settings, _, _, problems = run(good_display())
-    assert problems == []
-    assert settings.led_matrix_driver_root == "/opt/rpi-rgb-led-matrix"
+    assert any("led_matrix_driver_root" in m and "unknown key" in m
+               for m in msgs), msgs
 
 
 def test_two_segments_and_widgets_are_valid():

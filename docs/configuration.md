@@ -2,13 +2,13 @@
 
 Configuration lives in two JSON files in `config/` under the **current
 working directory** the program is started from. Start
-`led-matrix-ha-display` from the directory that contains `config/` (the
-repository root in a checkout, or any runtime directory with a `config/`
-directory); there is no environment-variable or CLI override. Both files are
-gitignored; the committed `.example` templates document every option:
+`led-matrix-ha-display` from the repository root (or a runtime directory that
+also contains the built `third_party/rpi-rgb-led-matrix` driver); there is no
+environment-variable or CLI override. Both files are gitignored; the
+committed `.example` templates document every option:
 
 ```bash
-cp config/global.json.example config/global.json     # HA URL, token, driver root
+cp config/global.json.example config/global.json     # HA URL, token
 cp config/display.json.example config/display.json   # segments + widgets
 # edit both files
 ```
@@ -21,11 +21,12 @@ Connection and runtime settings:
 - `ha_token` — Home Assistant long-lived access token (non-empty).
 - `update_interval` — fetch cadence in seconds (number > 0): the start-to-start
   period of the background fetch thread.
-- `led_matrix_driver_root` — **required**. Path to the root of the built
-  `rpi-rgb-led-matrix` driver checkout (the directory containing
-  `examples-api-use/ledcat` and `fonts/`). For the repository submodule this
-  is `/absolute/path/to/led-rgb-matrix/third_party/rpi-rgb-led-matrix`, a fork
-  of [hzeller/rpi-rgb-led-matrix](https://github.com/hzeller/rpi-rgb-led-matrix).
+The driver is not a config option: its `rpi-rgb-led-matrix` checkout is
+always resolved at the fixed relative path `third_party/rpi-rgb-led-matrix`
+under the current working directory (the repository submodule, a fork of
+[hzeller/rpi-rgb-led-matrix](https://github.com/hzeller/rpi-rgb-led-matrix)),
+which must be built to provide `examples-api-use/ledcat` and `fonts/`.
+
 - `stale_after` — optional, integer ≥ 0, default 120. Stale-while-error grace
   window in seconds; `0` disables the grace window.
 - `stale_brightness` — optional, integer 0–255, default 128. Level the grace

@@ -6,7 +6,6 @@ from pathlib import Path
 PROJECT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(PROJECT / "src"))
 
-from led_matrix_ha_display.config import load_global_config  # noqa: E402
 from led_matrix_ha_display.text import (  # noqa: E402
     BdfFont,
     MonoBitmap,
@@ -18,22 +17,8 @@ from led_matrix_ha_display.text import (  # noqa: E402
     scale_bitmap,
     unknown_sprite,
 )
-from led_matrix_ha_display.validation import validate  # noqa: E402
-
-
-def _driver_root() -> str:
-    raw = load_global_config(PROJECT / "config" / "global.json")
-    settings, _, _, problems = validate(raw, {"segments": [], "widgets": []})
-    if problems or settings is None:
-        root = raw.get("led_matrix_driver_root")
-        if isinstance(root, str) and root.strip():
-            return root
-        raise RuntimeError("led_matrix_driver_root not configured in config/global.json")
-    return settings.led_matrix_driver_root
-
-
-# Configure font from the real project config (no hardcoded path).
-configure_font(_driver_root())
+# Configure font from the driver submodule relative path.
+configure_font()
 
 
 # ---------------------------------------------------------------------------
@@ -100,7 +85,7 @@ def test_font_missing_file_raises():
     except RuntimeError as exc:
         message = str(exc)
         assert "font file not found" in message
-        assert "led_matrix_driver_root" in message
+        assert "third_party/rpi-rgb-led-matrix" in message
 
 
 # ---------------------------------------------------------------------------

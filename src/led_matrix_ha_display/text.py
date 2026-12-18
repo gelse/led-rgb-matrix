@@ -14,23 +14,31 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import Path
 
+from .config import DRIVER_SUBMODULE_PATH
+
 _FALLBACK_CHAR = ord("?")
 
-# Configured at startup from global.json (led_matrix_driver_root). Widgets
-# load the font via load_font(), which uses this path.
+# Configured at startup from the driver submodule path. Widgets load the
+# font via load_font(), which uses this path.
 _configured_font_path: Path | None = None
 
 
-def font_path_for_driver_root(driver_root: str | Path) -> Path:
-    """BDF font path inside an rpi-rgb-led-matrix driver checkout."""
+def font_path_for_driver_root(
+    driver_root: str | Path = DRIVER_SUBMODULE_PATH,
+) -> Path:
+    """BDF font path inside the driver submodule checkout.
+
+    Defaults to the fixed relative submodule path
+    ``third_party/rpi-rgb-led-matrix`` under the current working directory.
+    """
     return Path(driver_root) / "fonts" / "5x7.bdf"
 
 
-def configure_font(driver_root: str | Path) -> Path:
-    """Set the font location from the configured driver root.
+def configure_font(driver_root: str | Path = DRIVER_SUBMODULE_PATH) -> Path:
+    """Set the font location from the driver root.
 
-    Must be called once at startup (before load_font()). Returns the
-    resolved font path.
+    Must be called once at startup (before load_font()). Defaults to the
+    relative submodule path. Returns the resolved font path.
     """
     global _configured_font_path, _font
     _configured_font_path = font_path_for_driver_root(driver_root)
@@ -62,9 +70,10 @@ class BdfFont:
         if not path.exists():
             raise RuntimeError(
                 f"font file not found: {path} — the "
-                "third_party/rpi-rgb-led-matrix driver submodule provides the "
-                "BDF fonts; set led_matrix_driver_root in config/global.json "
-                "to point at its checkout"
+                f"{DRIVER_SUBMODULE_PATH} driver submodule provides the "
+                "BDF fonts; initialise and build it with: "
+                "git submodule update --init --recursive && "
+                f"make -C {DRIVER_SUBMODULE_PATH}"
             )
         self.path = path
         self.glyphs: dict[int, _Glyph] = {}
@@ -168,15 +177,14 @@ _font: BdfFont | None = None
 def load_font() -> BdfFont:
     """Load and cache the BDF font (raises RuntimeError if missing).
 
-    Requires configure_font(driver_root) to have been called at startup.
+    Requires configure_font() to have been called at startup.
     """
     global _font
     if _font is None:
         if _configured_font_path is None:
             raise RuntimeError(
-                "led_matrix_driver_root is not configured — set "
-                "led_matrix_driver_root in config/global.json to point at the "
-                "built third_party/rpi-rgb-led-matrix driver submodule"
+                "font is not configured — call configure_font() at startup "
+                f"(driver submodule {DRIVER_SUBMODULE_PATH})"
             )
         _font = BdfFont(_configured_font_path)
     return _font

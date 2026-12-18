@@ -16,25 +16,11 @@ PROJECT = HERE.parent
 
 
 def _configure_font_for_tests() -> None:
-    """Configure the BDF font from config/global.json so widget tests can build.
-
-    Uses the real configured driver root (no hardcoded path in source).
-    """
+    """Configure the BDF font from the driver submodule relative path."""
     sys.path.insert(0, str(PROJECT / "src"))
-    from led_matrix_ha_display.config import load_global_config
     from led_matrix_ha_display.text import configure_font
-    from led_matrix_ha_display.validation import validate
 
-    raw = load_global_config(PROJECT / "config" / "global.json")
-    settings, _, _, problems = validate(raw, {"segments": [], "widgets": []})
-    if problems or settings is None:
-        # Fall back: try reading the field directly so font-dependent tests
-        # still run when other config is incomplete.
-        root = raw.get("led_matrix_driver_root")
-        if isinstance(root, str) and root.strip():
-            configure_font(root)
-        return
-    configure_font(settings.led_matrix_driver_root)
+    configure_font()
 
 
 def main() -> int:

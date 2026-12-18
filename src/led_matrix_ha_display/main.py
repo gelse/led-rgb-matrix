@@ -66,11 +66,11 @@ def main() -> int:
         )
         return 1
 
-    # 2. Resolve the driver root (configured, mandatory) and build widgets.
+    # 2. Resolve the driver submodule (fixed relative path) and build widgets.
     # Font loading happens here and fails fast, before the panel opens.
-    ledcat_path = ledcat_path_for_driver_root(settings.led_matrix_driver_root)
+    ledcat_path = ledcat_path_for_driver_root()
     try:
-        configure_font(settings.led_matrix_driver_root)
+        configure_font()
         widgets = build_widgets(widget_cfgs, segments,
                                 stale_after=settings.stale_after,
                                 stale_brightness=settings.stale_brightness)

@@ -23,10 +23,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 - Minimum supported Python version is now 3.11 (was 3.9).
+- Removed the `led_matrix_driver_root` setting from `config/global.json`;
+  the driver is resolved at the fixed relative path
+  `third_party/rpi-rgb-led-matrix` under the working directory.
 - Configuration is resolved from `config/` under the current working
   directory, and runtime alert symbol PPM assets are packaged with the
   module, so a non-editable `pip install .` works from any directory that
-  contains `config/`.
+  contains `config/` and the built `third_party/rpi-rgb-led-matrix` driver.
 - Project relicensed from MIT to GPL-2.0-only; the licence file and SBOM now
   document the GPL-2.0-only project licence and the GPL-2.0 driver
   fork/submodule setup.

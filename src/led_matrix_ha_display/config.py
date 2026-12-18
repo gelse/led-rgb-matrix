@@ -3,7 +3,9 @@
 Config files are read from the ``config/`` directory under the current
 working directory: ``config/global.json`` and ``config/display.json``.
 Run the CLI from the directory that holds your config (the repository root
-in a checkout, or any runtime directory containing ``config/``). There is
+in a checkout, or a runtime directory containing both ``config/`` and the
+built driver). The driver submodule is resolved at the fixed relative path
+``third_party/rpi-rgb-led-matrix`` under that working directory. There is
 no CLI or environment override; the load functions accept an explicit path
 for tests and embedding. Load failures (missing file, invalid JSON) raise
 ConfigError with a message that says exactly where the problem is; main.py
@@ -21,6 +23,9 @@ GLOBAL_CONFIG_NAME = "global.json"
 DISPLAY_CONFIG_NAME = "display.json"
 GLOBAL_EXAMPLE_NAME = "global.json.example"
 DISPLAY_EXAMPLE_NAME = "display.json.example"
+# Driver submodule checkout, relative to the current working directory
+# (the repository root in a checkout).
+DRIVER_SUBMODULE_PATH = Path("third_party") / "rpi-rgb-led-matrix"
 
 
 def config_dir() -> Path:
@@ -59,7 +64,6 @@ class GlobalConfig:
     update_interval: float
     stale_after: float
     stale_brightness: float
-    led_matrix_driver_root: str
 
 
 def _display_path(path: Path) -> str:

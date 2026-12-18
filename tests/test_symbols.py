@@ -115,8 +115,7 @@ def test_symbols_resolve_from_any_working_directory():
             }
             _, _, _, problems = validation_mod.validate(
                 {"ha_url": "http://ha.local:8123", "ha_token": "tok",
-                 "update_interval": 30,
-                 "led_matrix_driver_root": "/tmp/driver"},
+                 "update_interval": 30},
                 display,
             )
             assert problems == []

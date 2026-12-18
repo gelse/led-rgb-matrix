@@ -3,6 +3,5 @@
   "ha_token": "REPLACE_WITH_LONG_LIVED_ACCESS_TOKEN",
   "update_interval": 30,
   "stale_after": 120,
-  "stale_brightness": 128,
-  "led_matrix_driver_root": "/path/to/led-rgb-matrix/third_party/rpi-rgb-led-matrix"
+  "stale_brightness": 128
 }

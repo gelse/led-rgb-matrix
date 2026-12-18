@@ -24,8 +24,7 @@ def test_real_config_files_load():
     """The actual config/ files (created at setup) must parse."""
     global_cfg = load_global_config(REPO_CONFIG / "global.json")
     display_cfg = load_display_config(REPO_CONFIG / "display.json")
-    assert set(global_cfg) >= {"ha_url", "ha_token", "update_interval",
-                               "led_matrix_driver_root"}
+    assert set(global_cfg) >= {"ha_url", "ha_token", "update_interval"}
     assert set(display_cfg) >= {"segments", "widgets"}
 
 
@@ -33,7 +32,7 @@ def test_example_files_load():
     global_cfg = load_global_config(REPO_CONFIG / "global.json.example")
     display_cfg = load_display_config(REPO_CONFIG / "display.json.example")
     assert global_cfg["ha_url"].startswith("http")
-    assert "led_matrix_driver_root" in global_cfg
+    assert "led_matrix_driver_root" not in global_cfg
     assert display_cfg["segments"][0]["name"] == "battery"
     assert display_cfg["widgets"][0]["type"] == "simplebar"
 
@@ -104,8 +103,7 @@ def test_default_configs_resolve_from_working_directory():
         config_dir.mkdir()
         (config_dir / "global.json").write_text(
             json.dumps({"ha_url": "http://ha.local:8123", "ha_token": "tok",
-                        "update_interval": 30,
-                        "led_matrix_driver_root": "/tmp/driver"}),
+                        "update_interval": 30}),
             encoding="utf-8",
         )
         (config_dir / "display.json").write_text(
@@ -120,7 +118,8 @@ def test_default_configs_resolve_from_working_directory():
             display_cfg = load_display_config()
         finally:
             os.chdir(cwd)
-        assert global_cfg["led_matrix_driver_root"] == "/tmp/driver"
+        assert global_cfg == {"ha_url": "http://ha.local:8123",
+                              "ha_token": "tok", "update_interval": 30}
         assert display_cfg == {"segments": [], "widgets": []}
 
 

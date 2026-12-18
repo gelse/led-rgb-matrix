@@ -26,12 +26,19 @@ Raspberry Pi 3.
    ```
 
 4. Install and run from the repository root (the directory containing
-   `config/`):
+   `config/`) inside a virtual environment — on Ubuntu, `pip install .`
+   directly into the system Python fails because the environment is externally
+   managed (PEP 668):
 
    ```bash
+   python3 -m venv .venv
+   source .venv/bin/activate
    pip install .             # or: pip install -e . (development)
    led-matrix-ha-display     # or: python3 -m led_matrix_ha_display
    ```
+
+   In later shells, activate the environment again with
+   `source .venv/bin/activate` before running the command.
 
 Details, hardware requirements, and the full configuration reference are
 below (config options live in [docs/configuration.md](docs/configuration.md)).
@@ -194,16 +201,23 @@ documented in [docs/configuration.md](docs/configuration.md).
 
 ### First run
 
+Create a virtual environment inside the repository (required on Ubuntu and
+other distributions where the system Python is externally managed):
+
 ```bash
+python3 -m venv .venv
+source .venv/bin/activate
 pip install .
-cd /path/to/directory-with-config   # contains config/global.json and config/display.json
+cd /path/to/directory-with-config   # contains config/ and third_party/rpi-rgb-led-matrix
 led-matrix-ha-display
 ```
 
 `pip install .` installs the `led-matrix-ha-display` console script, the
 packaged symbol assets and the module used by
 `python3 -m led_matrix_ha_display`. The install is self-contained; the
-current working directory only supplies `config/`.
+current working directory supplies `config/` and the built
+`third_party/rpi-rgb-led-matrix` driver. Re-activate the environment in new
+shells with `source .venv/bin/activate` from the repository root.
 
 ## Configuration
 

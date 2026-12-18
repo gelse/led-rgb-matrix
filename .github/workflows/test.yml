@@ -24,6 +24,5 @@ jobs:
         run: |
           cp config/global.json.example config/global.json
           cp config/display.json.example config/display.json
-          sed -i "s|/path/to/led-rgb-matrix/third_party/rpi-rgb-led-matrix|$GITHUB_WORKSPACE/third_party/rpi-rgb-led-matrix|" config/global.json
       - name: Run test suite
         run: python3 tests/run_all.py

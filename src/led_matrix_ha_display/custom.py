@@ -33,6 +33,7 @@ from pathlib import Path
 from types import ModuleType
 
 from .config import config_dir
+from .ha_client import ForecastDay
 
 log = logging.getLogger(__name__)
 
@@ -72,8 +73,9 @@ class EntitySpec:
     """One declared entity value a custom widget needs."""
 
     entity_id: str
-    source: str = "state"          # "state" | "attribute"
+    source: str = "state"          # "state" | "attribute" | "weather_forecast"
     attribute: str | None = None
+    forecast_type: str | None = None
 
 
 @dataclass(frozen=True)
@@ -81,8 +83,10 @@ class DisplayValue:
     """One fetched value handed to a custom widget's ``render``.
 
     Always present in the same order as the widget class's ``entities()``
-    list. ``value`` is a float only when ``kind == "ok"``; ``detail`` holds
-    the failure explanation for non-``ok`` entries.
+    list. ``value`` is a float only when ``kind == "ok"`` for state and
+    attribute entries; weather forecast entries carry their days in
+    ``forecast`` (empty unless ``kind == "ok"``). ``detail`` holds the
+    failure explanation for non-``ok`` entries.
     """
 
     entity_id: str
@@ -92,6 +96,15 @@ class DisplayValue:
     value: float | None
     unit: str | None
     detail: str
+    forecast: tuple[ForecastDay, ...] = ()
+
+
+def spec_key(spec: EntitySpec) -> str:
+    """Fetch/store key for one declared spec (matches the fetcher plan)."""
+    if spec.source == "weather_forecast":
+        forecast_type = spec.forecast_type or "daily"
+        return f"forecast:{spec.entity_id}:{forecast_type}"
+    return f"state:{spec.entity_id}"
 
 
 # ---------------------------------------------------------------------------
@@ -199,7 +212,9 @@ def _class_from_module(path: Path, module: ModuleType,
 # ---------------------------------------------------------------------------
 
 
-_ENTITY_SPEC_KEYS = frozenset({"entity_id", "source", "attribute"})
+_ENTITY_SPEC_KEYS = frozenset({
+    "entity_id", "source", "attribute", "forecast_type",
+})
 
 
 def normalize_entity_specs(raw: object) -> tuple[EntitySpec, ...]:
@@ -223,7 +238,7 @@ def normalize_entity_specs(raw: object) -> tuple[EntitySpec, ...]:
         if unknown:
             raise CustomLoadError(
                 f"{where} has unknown key(s): {', '.join(unknown)}",
-                "valid keys: entity_id, source, attribute",
+                "valid keys: entity_id, source, attribute, forecast_type",
             )
         entity_id = entry.get("entity_id")
         if not isinstance(entity_id, str) or not ENTITY_ID_RE.match(entity_id):
@@ -233,13 +248,17 @@ def normalize_entity_specs(raw: object) -> tuple[EntitySpec, ...]:
                 'expected e.g. "sensor.battery_capacity"',
             )
         source = entry.get("source", "state")
-        if not isinstance(source, str) or source not in ("state", "attribute"):
+        if (not isinstance(source, str)
+                or source not in ("state", "attribute",
+                                  "weather_forecast")):
             raise CustomLoadError(
-                f"{where} source: {source!r} must be \"state\" or "
-                "\"attribute\"",
-                'omit source for the numeric state, or set "attribute"',
+                f"{where} source: {source!r} must be \"state\", "
+                "\"attribute\" or \"weather_forecast\"",
+                'omit source for the numeric state, set "attribute" or '
+                '"weather_forecast"',
             )
         attribute = entry.get("attribute")
+        forecast_type = entry.get("forecast_type")
         if source == "attribute":
             if not isinstance(attribute, str) or not attribute.strip():
                 raise CustomLoadError(
@@ -251,12 +270,29 @@ def normalize_entity_specs(raw: object) -> tuple[EntitySpec, ...]:
             raise CustomLoadError(
                 f"{where} attribute is only allowed when source is "
                 "\"attribute\"",
-                "remove attribute for a state value",
+                "remove attribute for a state or forecast value",
+            )
+        if source == "weather_forecast":
+            if forecast_type is None:
+                forecast_type = "daily"
+            if forecast_type != "daily":
+                raise CustomLoadError(
+                    f"{where} forecast_type: {forecast_type!r} must be "
+                    "\"daily\" (the only supported forecast type)",
+                    'omit forecast_type or set it to "daily"',
+                )
+        elif "forecast_type" in entry:
+            raise CustomLoadError(
+                f"{where} forecast_type is only allowed when source is "
+                "\"weather_forecast\"",
+                "remove forecast_type",
             )
         spec = EntitySpec(
             entity_id=entity_id,
             source=source,
             attribute=attribute if source == "attribute" else None,
+            forecast_type=(forecast_type
+                           if source == "weather_forecast" else None),
         )
         if spec in seen:
             raise CustomLoadError(
@@ -387,12 +423,16 @@ def _attribute_value(spec: EntitySpec, result) -> DisplayValue:
 
 def compute_values(specs: tuple[EntitySpec, ...],
                    results: dict[str, object]) -> list[DisplayValue] | None:
-    """Build the ordered ``values`` list, or None until all data exists."""
-    if any(spec.entity_id not in results for spec in specs):
+    """Build the ordered ``values`` list, or None until all data exists.
+
+    ``results`` is keyed by :func:`spec_key` (the same keys the fetcher
+    plan and store use).
+    """
+    if any(spec_key(spec) not in results for spec in specs):
         return None
     values: list[DisplayValue] = []
     for spec in specs:
-        result = results[spec.entity_id]
+        result = results[spec_key(spec)]
         if spec.source == "state":
             values.append(DisplayValue(
                 entity_id=spec.entity_id,
@@ -403,8 +443,21 @@ def compute_values(specs: tuple[EntitySpec, ...],
                 unit=result.unit if result.kind == "ok" else None,
                 detail=result.detail,
             ))
-        else:
+        elif spec.source == "attribute":
             values.append(_attribute_value(spec, result))
+        else:
+            forecast = (tuple(result.days)
+                        if result.kind == "ok" else ())
+            values.append(DisplayValue(
+                entity_id=spec.entity_id,
+                source=spec.source,
+                attribute=None,
+                kind=result.kind,
+                value=None,
+                unit=None,
+                detail=result.detail,
+                forecast=forecast,
+            ))
     return values
 
 

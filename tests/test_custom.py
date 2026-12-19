@@ -30,6 +30,8 @@ from led_matrix_ha_display.custom import (  # noqa: E402
 from led_matrix_ha_display.fetcher import build_fetch_plan  # noqa: E402
 from led_matrix_ha_display.ha_client import (  # noqa: E402
     EntityResult,
+    ForecastDay,
+    ForecastResult,
     HomeAssistantClient,
 )
 from led_matrix_ha_display.segments import Segment  # noqa: E402
@@ -471,7 +473,7 @@ class W:
         attrs = {"level": 42, "unit_of_measurement": "%"}
         widget.update(ok(7), key="state:sensor.x")
         # same entity state carries attributes; attribute value uses them
-        widget._results["sensor.x"] = ok(7, attributes=attrs)
+        widget._results["state:sensor.x"] = ok(7, attributes=attrs)
         widget.update(ok(3, unit="°C"), key="state:sensor.y")
         widget.render(0.0)
         values = widget._instance.seen
@@ -497,10 +499,10 @@ def test_compute_values_unusable_and_attribute_edge_cases():
         EntitySpec("sensor.y"),
     )
     results = {
-        "sensor.x": ok(5, attributes={
+        "state:sensor.x": ok(5, attributes={
             "label": "text", "flag": True, "code": "12.5",
         }),
-        "sensor.y": EntityResult("unusable", detail="gone"),
+        "state:sensor.y": EntityResult("unusable", detail="gone"),
     }
     values = compute_values(specs, results)
     assert values[0].kind == "ok" and values[0].value == 5.0
@@ -512,21 +514,21 @@ def test_compute_values_unusable_and_attribute_edge_cases():
     assert values[4].kind == "ok" and values[4].value == 12.5
     assert values[5].kind == "unusable" and values[5].detail == "gone"
     # state unusable from a non-numeric state can still provide attributes
-    results["sensor.x"] = EntityResult(
+    results["state:sensor.x"] = EntityResult(
         "unusable", detail="state is 'on'",
         attributes={"code": "7"},
     )
     values = compute_values(specs[:5] + (EntitySpec("sensor.y"),), {
-        **results, "sensor.y": ok(1),
+        **results, "state:sensor.y": ok(1),
     })
     assert values[0].kind == "unusable"
     assert values[4].kind == "ok" and values[4].value == 7.0
     # missing entity result means not ready yet
-    assert compute_values(specs, {"sensor.x": ok(1)}) is None
+    assert compute_values(specs, {"state:sensor.x": ok(1)}) is None
     # 404/unusable with no attributes dict stays unusable for attribute
     only_attr = (EntitySpec("sensor.x", "attribute", "level"),)
     values = compute_values(only_attr, {
-        "sensor.x": EntityResult("unusable", detail="HTTP 404"),
+        "state:sensor.x": EntityResult("unusable", detail="HTTP 404"),
     })
     assert values[0].kind == "unusable"
     assert "HTTP 404" in values[0].detail
@@ -618,7 +620,7 @@ class W:
         assert client.calls == [("value", "sensor.x"),
                                 ("value", "sensor.y")]
         sync_widgets(FetcherStore, plan.targets)
-        assert widget._results["sensor.x"].kind == "ok"
+        assert widget._results["state:sensor.x"].kind == "ok"
 
 
 def test_ha_client_parses_attributes_from_state_response():
@@ -1033,7 +1035,7 @@ def test_failed_reload_keeps_old_version_logs_once_and_retries_on_change():
             assert 'segment "main"' in msg
         assert widget._instance is old_instance
         assert widget._instance.calls == 7
-        assert widget._results["sensor.x"].value == 5
+        assert widget._results["state:sensor.x"].value == 5
 
         # Next change to valid code reloads and recovers.
         write_widget(root, "widgets/w.py", reload_widget_code(3), bump=3)
@@ -1072,8 +1074,8 @@ def test_failed_reload_is_all_or_nothing_per_file():
         # Both widgets keep the old version and state (all-or-nothing).
         assert w1._instance is old1 and w2._instance is old2
         assert w1._instance.calls == 11 and w2._instance.calls == 11
-        assert w1._results["sensor.x"].value == 1
-        assert w2._results["sensor.x"].value == 2
+        assert w1._results["state:sensor.x"].value == 1
+        assert w2._results["state:sensor.x"].value == 2
 
         # Fixed version succeeds for both.
         write_widget(root, "widgets/w.py", reload_widget_code(3), bump=3)
@@ -1106,3 +1108,256 @@ class W:
                 errors[0].getMessage()
             )
         assert widget._instance is old
+
+
+# ---------------------------------------------------------------------------
+# weather_forecast source extension
+# ---------------------------------------------------------------------------
+
+
+def test_normalize_weather_forecast_valid_and_errors():
+    specs = normalize_entity_specs([
+        {"entity_id": "weather.home", "source": "weather_forecast"},
+    ])
+    assert specs == (
+        EntitySpec("weather.home", "weather_forecast", None, "daily"),
+    )
+    specs = normalize_entity_specs([
+        {"entity_id": "weather.home", "source": "weather_forecast",
+         "forecast_type": "daily"},
+    ])
+    assert specs[0].forecast_type == "daily"
+    bad_inputs = [
+        [{"entity_id": "weather.home", "source": "weather_forecast",
+          "forecast_type": "hourly"}],
+        [{"entity_id": "weather.home", "source": "weather_forecast",
+          "attribute": "temperature"}],
+        [{"entity_id": "sensor.x", "forecast_type": "daily"}],
+        [{"entity_id": "weather.home", "source": "weather_forecast"},
+         {"entity_id": "weather.home", "source": "weather_forecast",
+          "forecast_type": "daily"}],
+    ]
+    for bad in bad_inputs:
+        try:
+            normalize_entity_specs(bad)
+        except CustomLoadError:
+            pass
+        else:
+            raise AssertionError(f"expected CustomLoadError for {bad!r}")
+
+
+def test_compute_values_weather_forecast():
+    day = ForecastDay(
+        datetime="2026-12-20T00:00:00+00:00",
+        condition="rainy",
+        temperature=12.5,
+        templow=4.0,
+        precipitation=0.8,
+    )
+    specs = (EntitySpec("weather.home", "weather_forecast", None, "daily"),)
+    values = compute_values(specs, {
+        "forecast:weather.home:daily": ForecastResult("ok", days=(day,)),
+    })
+    assert len(values) == 1
+    value = values[0]
+    assert value.source == "weather_forecast"
+    assert value.attribute is None and value.value is None
+    assert value.unit is None and value.kind == "ok"
+    assert value.forecast == (day,)
+    assert value.forecast[0].templow == 4.0
+    values = compute_values(specs, {
+        "forecast:weather.home:daily": ForecastResult(
+            "error", detail="HTTP 500",
+        ),
+    })
+    assert values[0].kind == "error" and values[0].forecast == ()
+    assert values[0].detail == "HTTP 500"
+    assert compute_values(specs, {}) is None
+
+
+def test_custom_forecast_widget_fetch_plan_sync_and_render():
+    with temp_project() as root:
+        write_widget(root, "widgets/w.py", """\
+class W:
+    def __init__(self, width, height, params):
+        self.width = width
+        self.height = height
+        self.seen = None
+    def entities(self):
+        return [
+            {"entity_id": "sensor.x"},
+            {"entity_id": "weather.home", "source": "weather_forecast"},
+        ]
+    def render(self, values, t):
+        self.seen = values
+        b = bytearray(self.width * self.height * 3)
+        b[0] = len(values)
+        return bytes(b)
+""")
+        cfg = custom_display()["widgets"][0]
+        widget = make_widget(cfg)
+        assert widget.fetch_entities() == ["sensor.x"]
+        assert widget.fetch_plan_items() == [
+            ("state", "sensor.x"),
+            ("forecast", "weather.home", "daily"),
+        ]
+        days = (
+            ForecastDay("2026-12-20", "sunny", 5.0, 1.0, 0.0),
+            ForecastDay("2026-12-21", "rainy", 4.0, 0.0, 1.5),
+        )
+        client = FakeClient(
+            values={"sensor.x": ok(9)},
+            forecasts={("weather.home", "daily"):
+                       ForecastResult("ok", days=days)},
+        )
+        plan = build_fetch_plan([widget], [cfg], client)
+        assert [k for k, _ in plan.requests] == [
+            "state:sensor.x", "forecast:weather.home:daily"
+        ]
+        assert [k for k, _ in plan.targets] == [
+            "state:sensor.x", "forecast:weather.home:daily"
+        ]
+        store = InMemoryStore()
+        for key, request in plan.requests:
+            store.put(key, request())
+        assert client.calls == [
+            ("value", "sensor.x"),
+            ("forecast", "weather.home", "daily"),
+        ]
+        assert sync_widgets(store, plan.targets) is True
+        frame = widget.render(0.0)
+        assert frame[0] == 2
+        seen = widget._instance.seen
+        assert [v.source for v in seen] == ["state", "weather_forecast"]
+        assert seen[1].forecast == days
+
+
+def test_forecast_fetch_error_uses_core_grace_and_logs_once():
+    with temp_project() as root:
+        write_widget(root, "widgets/w.py", """\
+class W:
+    def __init__(self, width, height, params):
+        self.width = width
+        self.height = height
+    def entities(self):
+        return [{"entity_id": "weather.home", "source": "weather_forecast"}]
+    def render(self, values, t):
+        return bytes(self.width * self.height * 3)
+""")
+        widget = make_widget(stale_after=120.0)
+        with captured_logs("led_matrix_ha_display.widgets.custom") as recs:
+            widget.update(
+                ForecastResult("error", detail="boom"),
+                key="forecast:weather.home:daily",
+            )
+            frame = widget.render(0.0)
+        assert frame != bytes(192)
+        warnings = [r for r in recs if r.levelno == logging.WARNING]
+        assert len(warnings) == 1
+        assert "fetch error for forecast:weather.home:daily: boom" in (
+            warnings[0].getMessage()
+        )
+
+
+# ---------------------------------------------------------------------------
+# HA REST client: weather.get_forecasts parsing and request
+# ---------------------------------------------------------------------------
+
+
+def test_parse_weather_forecast_valid_and_partial_fields():
+    from led_matrix_ha_display.ha_client import parse_weather_forecast
+    payload = (b'{"service_response": {"weather.home": {"forecast": ['
+               b'{"datetime": "2026-12-20", "condition": "rainy", '
+               b'"temperature": 12, "templow": 4.5, "precipitation": 0.8, '
+               b'"wind_speed": 5}, '
+               b'{"condition": null, "temperature": "bad"}, '
+               b'{"datetime": "2026-12-22", "condition": "sunny", '
+               b'"temperature": true, "precipitation": null}]}}}')
+    result = parse_weather_forecast(payload, "weather.home")
+    assert result.kind == "ok"
+    assert result.days == (
+        ForecastDay("2026-12-20", "rainy", 12.0, 4.5, 0.8),
+        ForecastDay(None, None, None, None, None),
+        ForecastDay("2026-12-22", "sunny", None, None, None),
+    )
+    assert result.detail == ""
+
+
+def test_parse_weather_forecast_unusable_and_error_cases():
+    from led_matrix_ha_display.ha_client import parse_weather_forecast
+    cases = [
+        (b'{}', "no weather forecast"),
+        (b'{"service_response": {}}', "no weather forecast"),
+        (b'{"service_response": {"weather.home": {"forecast": "x"}}}',
+         "malformed"),
+        (b'{"service_response": {"weather.home": {"forecast": []}}}',
+         "empty daily forecast"),
+        (b'{"service_response": {"weather.home": {"forecast": [1]}}}',
+         "malformed"),
+    ]
+    for payload, needle in cases:
+        result = parse_weather_forecast(payload, "weather.home")
+        assert result.kind == "unusable", payload
+        assert needle in result.detail, (payload, result.detail)
+    for payload in (b"not json", b"[]"):
+        try:
+            parse_weather_forecast(payload, "weather.home")
+        except ValueError:
+            pass
+        else:
+            raise AssertionError(f"expected ValueError for {payload!r}")
+
+
+def test_ha_client_get_forecast_request_and_error_classification():
+    import urllib.request
+
+    captured = {}
+
+    class Resp:
+        def __init__(self, payload):
+            self.payload = payload
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            return False
+
+        def read(self):
+            return self.payload
+
+    payload = (b'{"service_response": {"weather.home": {"forecast": ['
+               b'{"datetime": "2026-12-20", "condition": "sunny", '
+               b'"temperature": 20, "templow": 10, "precipitation": 0}]}}}')
+
+    def fake_urlopen(req, timeout=10):
+        captured["url"] = req.full_url
+        captured["method"] = req.get_method()
+        captured["body"] = req.data
+        captured["headers"] = dict(req.header_items())
+        return Resp(payload)
+
+    previous = urllib.request.urlopen
+    urllib.request.urlopen = fake_urlopen
+    try:
+        client = HomeAssistantClient("http://ha.local:8123", "tok")
+        result = client.get_forecast("weather.home", "daily")
+    finally:
+        urllib.request.urlopen = previous
+    assert result.kind == "ok" and result.days[0].templow == 10.0
+    assert captured["url"] == (
+        "http://ha.local:8123/api/services/weather/get_forecasts"
+        "?return_response=true"
+    )
+    assert captured["method"] == "POST"
+    assert captured["body"] == b'{"entity_id": "weather.home", "type": "daily"}'
+    assert "Authorization" in captured["headers"]
+
+    previous = urllib.request.urlopen
+    urllib.request.urlopen = lambda req, timeout=10: Resp(b"bad json")
+    try:
+        client = HomeAssistantClient("http://ha.local:8123", "tok")
+        bad = client.get_forecast("weather.home")
+    finally:
+        urllib.request.urlopen = previous
+    assert bad.kind == "error" and "invalid JSON" in bad.detail

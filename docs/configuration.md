@@ -161,8 +161,8 @@ not as a package:
   semantics are not supported, and the core never changes `sys.path`. Put
   helper functions in the same `.py` file.
 - A file may define only **one widget class**; helper functions belong in
-the same file. Do not put other widget classes there — reloading the file
-would reload them too, which is why one widget class per file is required.
+  the same file. Do not put other widget classes there — reloading the file
+  would reload them too, which is why one widget class per file is required.
 
 #### Class contract
 
@@ -191,23 +191,42 @@ class MyWidget:
 - `entities()` is called once at startup (and after a reload) and returns a
   list of entity configurations declaring the Home Assistant values the widget
   needs. Each entry is a dict:
-  - `entity_id` (required) — e.g. `"sensor.solax_battery_capacity"`.
+  - `entity_id` (required) — e.g. `"sensor.solax_battery_capacity"` or
+    `"weather.home"` for a forecast.
   - `source` (optional) — `"state"` (default) for the entity's numeric state,
-    or `"attribute"` for one of its attributes.
+    `"attribute"` for one of its attributes, or `"weather_forecast"` for a
+    weather entity's daily forecast.
   - `attribute` (required when `source` is `"attribute"`, rejected otherwise)
     — the attribute name, e.g. `"battery_level"`.
+  - `forecast_type` (optional, only with `source == "weather_forecast"`) —
+    `"daily"` is the only supported value (and the default); rejected for
+    other sources.
 
-  Only a **single numeric value** per entry is supported. A non-numeric or
-  missing state/attribute becomes an `unusable` value; a failed request becomes
-  an `error` value. Exact duplicate entries are rejected; an empty list is
-  allowed. The core fetches each unique entity once per cycle (the same
-  `/api/states/<id>` request the built-in widgets use) and never asks custom
+  For state and attribute entries only a **single numeric value** is
+  supported: a non-numeric or missing state/attribute becomes an `unusable`
+  value, and a failed request becomes an `error` value. `weather_forecast`
+  entries ask the core to call Home Assistant's `weather.get_forecasts`
+  action (`POST /api/services/weather/get_forecasts?return_response=true`,
+  HA 2024.3+) once per unique `(entity_id, forecast_type)` per cycle; the
+  full daily list is passed through unchanged (the widget decides how many
+  days to show). A missing/malformed forecast, an empty daily list or an
+  unavailable entity is `unusable`; request/HTTP/JSON failures are `error`.
+  Exact duplicate entries are rejected; an empty `entities()` list is allowed.
+  The core fetches each unique request once per cycle and never asks custom
   code to talk to Home Assistant itself.
 - `render(values, t)` computes the segment's pixels:
   - `values` is a list in the same order as `entities()` returned the specs.
     Each item is an immutable object with `entity_id`, `source`, `attribute`,
     `kind` (`"ok"`, `"unusable"` or `"error"`), `value` (float when
-    `kind == "ok"`, otherwise `None`), `unit` and `detail` (failure text).
+    `kind == "ok"` for state/attribute entries, otherwise `None`), `unit`,
+    `detail` (failure text) and `forecast`.
+  - `forecast` is a tuple of immutable `ForecastDay` entries — empty unless
+    `source == "weather_forecast"` and `kind == "ok"`. Each `ForecastDay`
+    has `datetime` (HA's ISO string or `None`), `condition` (HA condition
+    string or `None`, e.g. `"sunny"`, `"partlycloudy"`, `"rainy"`),
+    `temperature`, `templow` and `precipitation` (floats, or `None` for
+    missing/non-numeric fields). Extra HA fields (wind, humidity, UV, ...)
+    are dropped.
   - `t` is the number of seconds since the program started (monotonic), for
     animation.
   - Return the raw RGB24 frame: exactly `width * height * 3` bytes, row-major,
@@ -233,8 +252,9 @@ for example `led_matrix_ha_display.compositor` (`blit_mono`, `scale_colour`,
   `stale_after` seconds (scaled by `stale_brightness`), then the core draws ❌.
   One warning is logged per outage and one info message on recovery.
   `stale_after: 0` disables the grace window, so ❌ appears immediately.
-- `unusable` values are passed to your `render` method (with `value=None`);
-  draw whatever you want for them (showing ❓ is recommended).
+- `unusable` values are passed to your `render` method (with `value=None`,
+  and an empty `forecast` tuple for forecast entries); draw whatever you want
+  for them (showing ❓ is recommended).
 - An exception raised by `render` or `wants_animation`, or an invalid return
   value, is caught: the widget enters the same error state (dimmed last good
   frame during grace, then ❌), logs once per outage, and is retried only on a
@@ -281,6 +301,46 @@ class ThresholdBar:
             for x in range(self.width):
                 frame[row + x * 3:row + x * 3 + 3] = colour
         return bytes(frame)
+```
+
+#### Shipped test modules
+
+Two ready-to-run custom widget modules are included and referenced by
+`config/display.json.example` (a full-matrix 30-second slideshow cycling
+them):
+
+- `config/widgets/color_radar.py` — class `ColorRadar`: a continuously
+  rotating, concentric rainbow radar pattern filling the inscribed disc of
+  the segment (black outside the disc). No Home Assistant entities, always
+  animating. Optional `params.speed` (number, default `1.0`) scales the
+  animation rate; invalid/non-positive values fall back to `1.0`.
+- `config/widgets/weather.py` — class `Weather`: a 5-day vertical forecast
+  list (rows in HA order) with a coloured procedural 10×10 weather symbol,
+  rounded whole-degree temperature (`22°`, `-5°`) and precipitation amount
+  (`0.5mm`) per row; unused rows stay black if fewer days are returned.
+  Conditions map to sun/moon/cloudy/partly-cloudy/fog/rain/pouring/snow/
+  snowy-rainy/hail/lightning/lightning-rainy/windy/windy-variant/
+  exceptional symbols, with an unknown-condition fallback. Required
+  `params.entity_id` names the HA `weather.*` entity; optional `params.days`
+  (integer ≥ 1, default `5`) picks the number of rows sliced client-side
+  from the full forecast list.
+
+Example entries:
+
+```json
+{
+  "type": "custom", "segment": "main",
+  "source": "widgets/color_radar.py", "class": "ColorRadar",
+  "params": { "speed": 1.0 }
+}
+```
+
+```json
+{
+  "type": "custom", "segment": "main",
+  "source": "widgets/weather.py", "class": "Weather",
+  "params": { "entity_id": "weather.home", "days": 5 }
+}
 ```
 
 ## Validation

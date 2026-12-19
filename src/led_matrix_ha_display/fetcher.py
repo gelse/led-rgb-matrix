@@ -36,7 +36,8 @@ class FetchPlan:
     """Startup-derived wiring: what to fetch, and where each result lands.
 
     requests: (key, request_callable) batch targets — state entities
-              first (unique, first-seen order), then history leaves.
+              first (unique, first-seen order), then weather forecasts,
+              then history leaves.
     targets:  (key, leaf_widget) sync targets — one per leaf, so state
               results fan out and each history result lands on its own
               widget.
@@ -47,10 +48,10 @@ class FetchPlan:
 
 
 def _process_leaf(leaf: object, leaf_cfg: dict, key: str,
-                  state_requests: list, history_requests: list,
-                  targets: list, seen: set, client) -> None:
-    """Register one fetch leaf: state request, history request, or
-    multi-entity widget (e.g. Alert)."""
+                  state_requests: list, forecast_requests: list,
+                  history_requests: list, targets: list, seen: set,
+                  client) -> None:
+    """Register one fetch leaf: state/forecast/history requests."""
     if leaf.NEEDS_HISTORY:
         entity_ids = [e["entity_id"] for e in leaf_cfg["entities"]]
         window = leaf.window_seconds
@@ -68,6 +69,32 @@ def _process_leaf(leaf: object, leaf_cfg: dict, key: str,
             state_requests.append(
                 (state_key, lambda eid=entity_id: client.get_value(eid))
             )
+    elif hasattr(leaf, "fetch_plan_items"):
+        # Custom widgets mix state entities (incl. attribute sources) and
+        # declarative weather-forecast requests in declaration order.
+        for item in leaf.fetch_plan_items():
+            if item[0] == "state":
+                entity_id = item[1]
+                state_key = f"state:{entity_id}"
+                targets.append((state_key, leaf))
+                if entity_id not in seen:
+                    seen.add(entity_id)
+                    state_requests.append(
+                        (state_key,
+                         lambda eid=entity_id: client.get_value(eid))
+                    )
+            elif item[0] == "forecast":
+                entity_id, forecast_type = item[1], item[2]
+                forecast_key = f"forecast:{entity_id}:{forecast_type}"
+                targets.append((forecast_key, leaf))
+                marker = ("forecast", entity_id, forecast_type)
+                if marker not in seen:
+                    seen.add(marker)
+                    forecast_requests.append(
+                        (forecast_key,
+                         lambda eid=entity_id, ft=forecast_type:
+                         client.get_forecast(eid, ft))
+                    )
     else:
         # Multi-entity widgets (e.g. Alert) register every entity.
         for entity_id in leaf.fetch_entities():
@@ -90,9 +117,10 @@ def build_fetch_plan(widgets: list, widget_cfgs: list[dict],
     (state and history) are fetched and synced directly.
     """
     state_requests: list[tuple[str, Request]] = []
+    forecast_requests: list[tuple[str, Request]] = []
     history_requests: list[tuple[str, Request]] = []
     targets: list[tuple[str, object]] = []
-    seen: set[str] = set()
+    seen: set = set()
 
     for index, (widget, cfg) in enumerate(zip(widgets, widget_cfgs)):
         for leaf, leaf_cfg, rel_path in iter_leaves(widget, cfg, paths=True):
@@ -100,7 +128,8 @@ def build_fetch_plan(widgets: list, widget_cfgs: list[dict],
             if rel_path:
                 key += f"/{rel_path}"
             _process_leaf(leaf, leaf_cfg, key, state_requests,
-                          history_requests, targets, seen, client)
+                          forecast_requests, history_requests, targets,
+                          seen, client)
 
         # Also discover leaves inside an alert's no_alert_widget so its
         # entities (state + history) are fetched and synced directly.
@@ -114,10 +143,13 @@ def build_fetch_plan(widgets: list, widget_cfgs: list[dict],
                     if rel_path:
                         key += f"/{rel_path}"
                     _process_leaf(leaf, leaf_cfg, key, state_requests,
-                                  history_requests, targets, seen, client)
+                                  forecast_requests, history_requests,
+                                  targets, seen, client)
 
-    return FetchPlan(requests=state_requests + history_requests,
-                     targets=targets)
+    return FetchPlan(
+        requests=state_requests + forecast_requests + history_requests,
+        targets=targets,
+    )
 
 
 class Fetcher:

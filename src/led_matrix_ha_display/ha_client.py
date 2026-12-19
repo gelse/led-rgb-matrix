@@ -16,6 +16,13 @@ History fetches (statistics widget) are classified the same way:
 - error    — the request failed (unreachable, timeout, 5xx, bad request)
              -> the widget shows the ! sprite
 
+Weather forecast fetches (custom widget ``weather_forecast`` source) use
+HA's ``weather.get_forecasts`` action:
+- ok       — the service response contains a non-empty daily forecast list
+- unusable — the response is valid but missing the entity forecast or the
+             list is empty / malformed
+- error    — the request or JSON decoding failed
+
 The client talks only to Home Assistant's REST API, using the long-lived
 access token supplied by the operator in config/global.json.
 """
@@ -24,6 +31,7 @@ from __future__ import annotations
 
 import datetime
 import json
+import math
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -125,6 +133,89 @@ class HistoryResult:
     detail: str = ""
 
 
+@dataclass(frozen=True)
+class ForecastDay:
+    """One daily weather-forecast entry (only the fields custom widgets use)."""
+
+    datetime: str | None = None
+    condition: str | None = None
+    temperature: float | None = None
+    templow: float | None = None
+    precipitation: float | None = None
+
+
+@dataclass(frozen=True)
+class ForecastResult:
+    """Outcome of one weather forecast fetch (see module docstring)."""
+
+    kind: str  # "ok" | "unusable" | "error"
+    days: tuple[ForecastDay, ...] = ()
+    detail: str = ""
+
+
+def _forecast_number(value: object) -> float | None:
+    """Coerce a forecast numeric field; None for missing/garbage/non-finite."""
+    if value is None or isinstance(value, bool):
+        return None
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return None
+    return number if math.isfinite(number) else None
+
+
+def parse_weather_forecast(payload: bytes, entity_id: str) -> ForecastResult:
+    """Parse a weather.get_forecasts REST response into daily ForecastDays."""
+    try:
+        data = json.loads(payload.decode("utf-8"))
+    except (json.JSONDecodeError, UnicodeDecodeError) as exc:
+        raise ValueError(
+            f"invalid JSON from Home Assistant weather forecast endpoint: {exc}"
+        ) from exc
+    if not isinstance(data, dict):
+        raise ValueError(
+            "unexpected weather forecast payload: expected an object"
+        )
+    service_response = data.get("service_response")
+    entry = (service_response.get(entity_id)
+             if isinstance(service_response, dict) else None)
+    if not isinstance(entry, dict):
+        return ForecastResult(
+            "unusable",
+            detail=f"{entity_id} has no weather forecast in the response",
+        )
+    raw_days = entry.get("forecast")
+    if not isinstance(raw_days, list):
+        return ForecastResult(
+            "unusable",
+            detail=f"{entity_id} weather forecast is malformed",
+        )
+    if not raw_days:
+        return ForecastResult(
+            "unusable",
+            detail=f"{entity_id} returned an empty daily forecast",
+        )
+    days: list[ForecastDay] = []
+    for item in raw_days:
+        if not isinstance(item, dict):
+            return ForecastResult(
+                "unusable",
+                detail=f"{entity_id} weather forecast is malformed",
+            )
+        raw_datetime = item.get("datetime")
+        raw_condition = item.get("condition")
+        days.append(ForecastDay(
+            datetime=(raw_datetime if isinstance(raw_datetime, str) and
+                      raw_datetime else None),
+            condition=(raw_condition if isinstance(raw_condition, str) and
+                       raw_condition else None),
+            temperature=_forecast_number(item.get("temperature")),
+            templow=_forecast_number(item.get("templow")),
+            precipitation=_forecast_number(item.get("precipitation")),
+        ))
+    return ForecastResult("ok", days=tuple(days), detail="")
+
+
 class HomeAssistantClient:
     """Minimal REST client for Home Assistant."""
 
@@ -197,6 +288,48 @@ class HomeAssistantClient:
             unit = None
         return EntityResult("ok", value=value, unit=unit, detail="",
                              attributes=attributes)
+
+    def get_forecast(self, entity_id: str,
+                     forecast_type: str = "daily") -> ForecastResult:
+        """Fetch a weather forecast via HA's ``weather.get_forecasts`` action.
+
+        Never raises. ``forecast_type`` is passed as the action's ``type``.
+        """
+        url = (f"{self.base_url}/api/services/weather/get_forecasts"
+               "?return_response=true")
+        body = json.dumps({
+            "entity_id": entity_id,
+            "type": forecast_type,
+        }).encode("utf-8")
+        req = urllib.request.Request(url, data=body, headers={
+            "Authorization": f"Bearer {self.token}",
+            "Content-Type": "application/json",
+        }, method="POST")
+        try:
+            with urllib.request.urlopen(req, timeout=self.timeout) as resp:
+                payload = resp.read()
+        except urllib.error.HTTPError as exc:
+            if exc.code in (401, 403):
+                return ForecastResult(
+                    "error",
+                    detail=f"HTTP {exc.code}: not authorized — check ha_token "
+                    "in config/global.json",
+                )
+            return ForecastResult(
+                "error",
+                detail=(f"Home Assistant returned HTTP {exc.code} for "
+                        f"{entity_id} forecast"),
+            )
+        except (urllib.error.URLError, TimeoutError, OSError) as exc:
+            return ForecastResult(
+                "error",
+                detail=(f"could not reach Home Assistant at {self.base_url}: "
+                        f"{exc}"),
+            )
+        try:
+            return parse_weather_forecast(payload, entity_id)
+        except ValueError as exc:
+            return ForecastResult("error", detail=str(exc))
 
     def get_history(self, entity_ids: list[str],
                     seconds_back: float) -> HistoryResult:

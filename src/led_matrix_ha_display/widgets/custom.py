@@ -35,6 +35,7 @@ from ..custom import (
     instantiate_widget_class,
     is_valid_class_name,
     resolve_source,
+    spec_key,
 )
 from ..segments import Segment
 from ..text import error_sprite
@@ -128,8 +129,8 @@ class CustomWidget(Widget):
         self._module_name = module_name
         self._instance = instance
         self._specs = specs
-        self._unique_entities = tuple(
-            dict.fromkeys(spec.entity_id for spec in specs)
+        self._unique_keys = tuple(
+            dict.fromkeys(spec_key(spec) for spec in specs)
         )
         self._results: dict[str, object] = {}
         self._subframe: bytes | None = None
@@ -150,27 +151,45 @@ class CustomWidget(Widget):
 
     def fetch_entities(self) -> list[str]:
         """Entity IDs whose state responses this widget needs."""
-        return list(self._unique_entities)
+        return list(dict.fromkeys(
+            spec.entity_id for spec in self._specs
+            if spec.source != "weather_forecast"
+        ))
+
+    def fetch_plan_items(self) -> list[tuple]:
+        """Unique fetch requests in declaration order.
+
+        Items are ``("state", entity_id)`` for state/attribute specs and
+        ``("forecast", entity_id, forecast_type)`` for weather forecasts.
+        """
+        items: list[tuple] = []
+        seen: set[tuple] = set()
+        for spec in self._specs:
+            if spec.source == "weather_forecast":
+                item = ("forecast", spec.entity_id,
+                        spec.forecast_type or "daily")
+            else:
+                item = ("state", spec.entity_id)
+            if item not in seen:
+                seen.add(item)
+                items.append(item)
+        return items
 
     @staticmethod
-    def _entity_id_for_key(key) -> str | None:
-        if isinstance(key, str) and key.startswith("state:"):
+    def _subject(key: str) -> str:
+        if key.startswith("state:"):
             return key[len("state:"):]
-        return None
+        return key
 
     def result_for(self, key: str):
-        """Per-entity equality-gate baseline for ``state:<entity_id>``."""
-        entity_id = self._entity_id_for_key(key)
-        if entity_id is None:
-            return None
-        return self._results.get(entity_id)
+        """Per-key equality-gate baseline (``state:<id>`` / forecast key)."""
+        return self._results.get(key)
 
     def update(self, result, key: str | None = None) -> None:
-        """Store one entity result and allow a fresh render attempt."""
-        entity_id = self._entity_id_for_key(key)
-        if entity_id is None:
+        """Store one fetch result and allow a fresh render attempt."""
+        if not isinstance(key, str) or not key:
             return
-        self._results[entity_id] = result
+        self._results[key] = result
         self._dirty = True
         # Fresh values are the retry trigger for a previous render failure.
         self._render_failed = False
@@ -178,7 +197,7 @@ class CustomWidget(Widget):
         self._error_frame_shown = False
         if getattr(result, "kind", None) == "error":
             self._note_outage(
-                f"fetch error for {entity_id}: "
+                f"fetch error for {self._subject(key)}: "
                 f"{getattr(result, 'detail', '')}"
             )
 
@@ -187,8 +206,8 @@ class CustomWidget(Widget):
         self._instance = instance
         self._specs = specs
         self._module_name = module_name
-        self._unique_entities = tuple(
-            dict.fromkeys(spec.entity_id for spec in specs)
+        self._unique_keys = tuple(
+            dict.fromkeys(spec_key(spec) for spec in specs)
         )
         self._results = {}
         self._subframe = None
@@ -215,16 +234,15 @@ class CustomWidget(Widget):
         return self.segment.height
 
     def _ready(self) -> bool:
-        """True when every declared entity has produced a result."""
-        return all(entity_id in self._results
-                   for entity_id in self._unique_entities)
+        """True when every declared fetch key has produced a result."""
+        return all(key in self._results for key in self._unique_keys)
 
     def _fetch_error_detail(self) -> str | None:
-        for entity_id in self._unique_entities:
-            result = self._results.get(entity_id)
+        for key in self._unique_keys:
+            result = self._results.get(key)
             if result is not None and getattr(result, "kind", None) == "error":
                 detail = getattr(result, "detail", "")
-                return f"fetch error for {entity_id}: {detail}"
+                return f"fetch error for {self._subject(key)}: {detail}"
         return None
 
     def _grace_active(self) -> bool:

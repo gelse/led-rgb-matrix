@@ -33,8 +33,12 @@ def test_example_files_load():
     display_cfg = load_display_config(REPO_CONFIG / "display.json.example")
     assert global_cfg["ha_url"].startswith("http")
     assert "led_matrix_driver_root" not in global_cfg
-    assert display_cfg["segments"][0]["name"] == "battery"
-    assert display_cfg["widgets"][0]["type"] == "simplebar"
+    assert display_cfg["segments"][0]["name"] == "main"
+    assert display_cfg["widgets"][0]["type"] == "slideshow"
+    assert display_cfg["widgets"][0]["duration"] == 30
+    assert [c["source"] for c in display_cfg["widgets"][0]["content"]] == [
+        "widgets/color_radar.py", "widgets/weather.py"
+    ]
 
 
 def _write(tmp: Path, content: str) -> Path:

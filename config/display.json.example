@@ -1,24 +1,32 @@
 {
   "segments": [
     {
-      "name": "battery",
+      "name": "main",
       "top_left": [0, 0],
-      "bottom_right": [63, 63],
-      "outline": { "size": 2, "colour": [255, 255, 255], "brightness": 255 }
+      "bottom_right": [63, 63]
     }
   ],
   "widgets": [
     {
-      "type": "simplebar",
-      "segment": "battery",
-      "entity": "sensor.battery_capacity",
-      "min": 0,
-      "max": 100,
-      "colour": [0, 255, 0],
-      "outline": true,
-      "brightness": 200,
-      "brightness_gradient": [100, 150, 200],
-      "show_value": false
+      "type": "slideshow",
+      "segment": "main",
+      "duration": 30,
+      "content": [
+        {
+          "type": "custom",
+          "segment": "main",
+          "source": "widgets/color_radar.py",
+          "class": "ColorRadar",
+          "params": { "speed": 1.0 }
+        },
+        {
+          "type": "custom",
+          "segment": "main",
+          "source": "widgets/weather.py",
+          "class": "Weather",
+          "params": { "entity_id": "weather.home", "days": 5 }
+        }
+      ]
     }
   ]
 }

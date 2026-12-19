@@ -6,6 +6,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Added
+- `custom` widget type: a freely programmable widget backed by a user-supplied
+  Python class in a file under `config/` (`source`, `class`, optional
+  free-form `params`), declaring state/attribute entities via `entities()` and
+  painting raw RGB24 frames in `render(values, t)`, with optional
+  `wants_animation()`, stale-while-error/error isolation, explained startup
+  contract errors and automatic mtime-polled all-or-nothing reloading.
 - Installation / prerequisites documentation in `README.md` and a detailed
   configuration reference in `docs/configuration.md`.
 - Multi-resolution alert symbols (`16x16`, `24x24`, `32x32`, `64x64`)

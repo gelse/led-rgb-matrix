@@ -1231,7 +1231,8 @@ def test_nested_slideshow_forbidden():
     msgs = messages(run(slideshow_display(content=[nested])))
     assert any("content[0]: type: 'slideshow' is not allowed inside "
                "content" in m for m in msgs), msgs
-    assert any("known types: alert, simplebar, statistics" in m for m in msgs), msgs
+    assert any("known types: alert, custom, simplebar, statistics" in m
+               for m in msgs), msgs
 
 
 def test_bad_child_type_message():

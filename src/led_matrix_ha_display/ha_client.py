@@ -100,12 +100,18 @@ def parse_history_error(payload: bytes, status: int) -> str:
 
 @dataclass(frozen=True)
 class EntityResult:
-    """Outcome of one entity fetch (see module docstring for kinds)."""
+    """Outcome of one entity fetch (see module docstring for kinds).
+
+    ``attributes`` carries the entity's attributes from the same REST
+    response (None when the request failed before parsing a state), so
+    custom widgets can request attribute values without an extra request.
+    """
 
     kind: str  # "ok" | "unusable" | "error"
     value: float | None = None
     unit: str | None = None
     detail: str = ""
+    attributes: dict | None = None
 
 
 @dataclass(frozen=True)
@@ -167,11 +173,15 @@ class HomeAssistantClient:
                 detail=f"invalid JSON from Home Assistant for {entity_id}: {exc}",
             )
 
+        attributes = state.get("attributes")
+        if not isinstance(attributes, dict):
+            attributes = {}
         raw_state = state.get("state")
         if raw_state in (None, "unknown", "unavailable"):
             return EntityResult(
                 "unusable",
                 detail=f"{entity_id} state is {raw_state!r}",
+                attributes=attributes,
             )
         try:
             value = float(raw_state)
@@ -179,13 +189,14 @@ class HomeAssistantClient:
             return EntityResult(
                 "unusable",
                 detail=f"{entity_id} state {raw_state!r} is not a number",
+                attributes=attributes,
             )
 
-        attributes = state.get("attributes") or {}
         unit = attributes.get("unit_of_measurement")
         if not isinstance(unit, str):
             unit = None
-        return EntityResult("ok", value=value, unit=unit, detail="")
+        return EntityResult("ok", value=value, unit=unit, detail="",
+                             attributes=attributes)
 
     def get_history(self, entity_ids: list[str],
                     seconds_back: float) -> HistoryResult:

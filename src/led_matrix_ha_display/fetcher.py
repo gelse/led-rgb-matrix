@@ -138,6 +138,15 @@ class Fetcher:
                            else threading.Event())
         self._clock = clock if clock is not None else time.monotonic
 
+    def set_plan(self, plan: FetchPlan) -> None:
+        """Replace the fetch plan used from the next batch on.
+
+        Called from the render loop after a custom widget reload; the
+        fetcher thread reads ``self.plan`` once per batch, so swapping the
+        attribute between batches is safe.
+        """
+        self.plan = plan
+
     def run_batch(self) -> None:
         """Fetch every plan request once, putting each result immediately.
 

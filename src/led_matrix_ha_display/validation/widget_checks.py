@@ -10,6 +10,7 @@ from __future__ import annotations
 import difflib
 from pathlib import Path
 
+from ..custom import is_valid_class_name, resolve_source
 from ..widgets import WIDGET_TYPES
 from ..widgets.alert import (RESOLUTION_RE, parse_condition_ast,
                              resolve_symbol_dir, symbol_stem)
@@ -405,8 +406,51 @@ def validate_alert(entry: dict, where: str, problems: list[Problem],
                         "the fallback widget renders in the same segment")
 
 
+# ---------------------------------------------------------------------------
+# custom widget: source file, class name, free-form params
+# ---------------------------------------------------------------------------
+
+
+def validate_custom(entry: dict, where: str, problems: list[Problem],
+                    symbols_dir: Path = DEFAULT_SYMBOLS_DIR) -> None:
+    """Extra rules for custom widgets (structural config only; the module
+    itself is imported and contract-checked during widget build)."""
+    def add(message: str, hint: str | None = None) -> None:
+        problems.append(Problem(DISPLAY_FILE, where, message, hint))
+
+    if "source" in entry:
+        source = entry["source"]
+        try:
+            path = resolve_source(source)
+        except ValueError as exc:
+            add(str(exc), "use e.g. \"widgets/my_widget.py\" under config/")
+        else:
+            if not path.is_file():
+                add(
+                    f"source: {source!r} not found under config/",
+                    f"create config/{source} or fix the source path",
+                )
+
+    if "class" in entry:
+        class_name = entry["class"]
+        if not is_valid_class_name(class_name):
+            add(
+                f"class: {class_name!r} must be a valid Python class name",
+                'e.g. "MyWidget" (letters, digits, underscores; not a '
+                "keyword)",
+            )
+
+    if "params" in entry and not isinstance(entry["params"], dict):
+        add(
+            f"params: {entry['params']!r} must be a JSON object",
+            'free-form per-instance settings, e.g. "params": {"colour": '
+            "[0, 255, 0]}",
+        )
+
+
 # Which widget types need value checks beyond the generic key/shape pass.
 EXTRA_VALIDATORS = {
     "statistics": validate_statistics,
     "alert": validate_alert,
+    "custom": validate_custom,
 }

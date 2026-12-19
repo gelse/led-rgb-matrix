@@ -18,6 +18,7 @@ import time
 
 from .compositor import Compositor
 from .config import ConfigError, load_display_config, load_global_config
+from .custom import CustomHub
 from .display import MatrixDisplay, ledcat_path_for_driver_root
 from .fetcher import Fetcher, build_fetch_plan
 from .ha_client import HomeAssistantClient
@@ -25,7 +26,7 @@ from .store import InMemoryStore
 from .sync import sync_widgets
 from .text import configure_font
 from .validation import validate
-from .widgets import build_widgets
+from .widgets import CustomWidgetBuildError, build_widgets
 
 log = logging.getLogger("led-matrix-ha-display")
 
@@ -34,6 +35,8 @@ log = logging.getLogger("led-matrix-ha-display")
 FRAME_INTERVAL = 0.05
 # Clean shutdown waits at most this long for the fetcher thread.
 JOIN_TIMEOUT = 0.5
+# How often custom widget source files are checked for modification.
+RELOAD_POLL_INTERVAL = 1.0
 
 
 def _raise_keyboard_interrupt(signum, frame):
@@ -69,11 +72,22 @@ def main() -> int:
     # 2. Resolve the driver submodule (fixed relative path) and build widgets.
     # Font loading happens here and fails fast, before the panel opens.
     ledcat_path = ledcat_path_for_driver_root()
+    hub = CustomHub()
     try:
         configure_font()
         widgets = build_widgets(widget_cfgs, segments,
                                 stale_after=settings.stale_after,
-                                stale_brightness=settings.stale_brightness)
+                                stale_brightness=settings.stale_brightness,
+                                custom_hub=hub)
+    except CustomWidgetBuildError as exc:
+        for problem in exc.problems:
+            print(f"configuration error: {problem.format()}",
+                  file=sys.stderr)
+        print(
+            f"{len(exc.problems)} configuration error(s) — nothing displayed",
+            file=sys.stderr,
+        )
+        return 1
     except (RuntimeError, KeyError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1
@@ -93,11 +107,18 @@ def main() -> int:
     signal.signal(signal.SIGTERM, _raise_keyboard_interrupt)
     fetch_thread.start()
 
+    def reload_wiring() -> list:
+        """Rebuild the fetch plan after a custom widget reload."""
+        new_plan = build_fetch_plan(widgets, widget_cfgs, client)
+        fetcher.set_plan(new_plan)
+        return new_plan.targets
+
     exit_code = 0
     try:
         with MatrixDisplay(ledcat_path=ledcat_path) as display:
             try:
-                run(display, compositor, widgets, store, plan.targets)
+                run(display, compositor, widgets, store, plan.targets,
+                    hub=hub, reload_wiring=reload_wiring)
             finally:
                 # Stop fetching before the panel closes: ledcat's stdin EOF
                 # then clears the panel.
@@ -115,16 +136,25 @@ def main() -> int:
 
 
 def run(display: MatrixDisplay, compositor: Compositor, widgets: list,
-        store: InMemoryStore, targets: list) -> None:
+        store: InMemoryStore, targets: list, *, hub: CustomHub | None = None,
+        reload_wiring=None) -> None:
     """Decoupled render loop (runs until Ctrl-C / SIGTERM).
 
     Fetching happens on the fetcher thread; this loop only reads the
     store: sync pushes new results into the widgets it owns, and a frame
     is pushed at 20 fps while any widget animates, otherwise only when
-    sync reports changed data.
+    sync reports changed data. Custom widget source files are polled once
+    per second; a successful reload rebuilds the fetch wiring in place.
     """
     clock0 = time.monotonic()
+    last_poll = clock0
     while True:
+        if hub is not None:
+            now = time.monotonic()
+            if now - last_poll >= RELOAD_POLL_INTERVAL:
+                last_poll = now
+                if hub.poll() and reload_wiring is not None:
+                    targets = reload_wiring()
         changed = sync_widgets(store, targets)
         if changed or any(w.wants_animation() for w in widgets):
             display.show(compositor.compose(widgets,

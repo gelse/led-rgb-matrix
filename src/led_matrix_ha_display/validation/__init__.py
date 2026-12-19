@@ -22,7 +22,8 @@ from __future__ import annotations
 from .common import (DEFAULT_SYMBOLS_DIR, DISPLAY_FILE, ENTITY_ID_RE,
                      GLOBAL_FILE, Problem)
 from .display import (DISPLAY_KEYS, MAX_OUTLINE, OUTLINE_KEYS, SEGMENT_KEYS,
-                      SEGMENT_REQUIRED, validate_segments, validate_widgets)
+                      SEGMENT_REQUIRED, validate_custom_sources,
+                      validate_segments, validate_widgets)
 from .global_config import (DEFAULT_STALE_AFTER, DEFAULT_STALE_BRIGHTNESS,
                             GLOBAL_KEYS, validate_global)
 from .widget_checks import (ALERT_KEYS, ALERT_REQUIRED, STATISTICS_ENTITY_KEYS,
@@ -42,4 +43,5 @@ def validate(raw_global: dict, raw_display: dict) -> tuple:
     segments = validate_segments(raw_display, problems)
     widgets = validate_widgets(raw_display, segments, problems,
                                symbols_dir=SYMBOLS_DIR)
+    validate_custom_sources(raw_display.get("widgets"), problems)
     return settings, segments, widgets, problems

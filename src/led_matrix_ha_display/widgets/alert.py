@@ -294,7 +294,9 @@ class Alert(Widget):
 
     def __init__(self, cfg: dict, segment: Segment, *,
                  stale_after: float = 0.0,
-                 stale_brightness: float = 128.0) -> None:
+                 stale_brightness: float = 128.0,
+                 where: str | None = None,
+                 custom_hub=None) -> None:
         super().__init__(cfg, segment, stale_after=stale_after,
                         stale_brightness=stale_brightness)
         self.display_duration = int(cfg["display_duration"])
@@ -340,10 +342,14 @@ class Alert(Widget):
             # slideshow children).
             nested_cfg = dict(no_alert_cfg)
             nested_cfg["segment"] = self.segment.name
+            nested_where = (f"{where} no_alert_widget" if where
+                            else "no_alert_widget")
             self._no_alert_widget = create_widget(
                 nested_cfg, self.segment,
                 stale_after=stale_after,
                 stale_brightness=stale_brightness,
+                where=nested_where,
+                custom_hub=custom_hub,
             )
 
         # Last fetch result per entity id, keyed by "state:<entity>".

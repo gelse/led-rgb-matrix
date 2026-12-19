@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from ..custom import resolve_source
 from ..segments import MATRIX_WIDTH, Segment, format_pixel_range
 from ..widgets import WIDGET_TYPES
 from .common import (DISPLAY_FILE, Problem, check_brightness, check_coord,
@@ -341,6 +342,59 @@ def validate_widgets(raw: dict, segments: list[Segment],
 
 def _names(names: set[str]) -> str:
     return ", ".join(sorted(names))
+
+
+# ---------------------------------------------------------------------------
+# display.json: one widget class per custom source file
+# ---------------------------------------------------------------------------
+
+
+def validate_custom_sources(raw_widgets: object,
+                            problems: list[Problem]) -> None:
+    """Reject two custom widget entries naming different classes for the
+    same source file (reloads replace the whole file, so one widget class
+    per file is the rule)."""
+    if not isinstance(raw_widgets, list):
+        return
+    seen: dict[Path, tuple[str, str]] = {}
+
+    def visit(entry: object, where: str) -> None:
+        if not isinstance(entry, dict):
+            return
+        if entry.get("type") == "custom":
+            source = entry.get("source")
+            class_name = entry.get("class")
+            if isinstance(source, str) and isinstance(class_name, str):
+                try:
+                    path = resolve_source(source)
+                except ValueError:
+                    pass
+                else:
+                    if path in seen:
+                        first_class, first_where = seen[path]
+                        if class_name != first_class:
+                            problems.append(Problem(
+                                DISPLAY_FILE, where,
+                                f"source {source!r} defines widget class "
+                                f'{class_name!r} but {first_where} already '
+                                f'uses class {first_class!r} for the same '
+                                "file",
+                                "only one widget class per file is "
+                                "allowed — move the other class into its "
+                                "own .py file",
+                            ))
+                    else:
+                        seen[path] = (class_name, where)
+        content = entry.get("content")
+        if isinstance(content, list):
+            for j, sub in enumerate(content):
+                visit(sub, f"{where} content[{j}]")
+        nested = entry.get("no_alert_widget")
+        if isinstance(nested, dict):
+            visit(nested, f"{where} no_alert_widget")
+
+    for i, entry in enumerate(raw_widgets):
+        visit(entry, f"widgets[{i}]")
 
 
 def _validate_container(entry: dict, where: str, problems: list[Problem],

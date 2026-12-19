@@ -119,6 +119,230 @@ resolution that fits and never scales. See
 [symbols/README.md](../symbols/README.md) for the layout, selection rule,
 manifest and how to add your own.
 
+### `custom`
+
+A `custom` widget delegates rendering to your own Python class in a file under
+`config/`. Use it for anything the built-in widgets do not cover: custom
+layouts, values derived from several entities, bespoke graphics, etc.
+
+```json
+{
+  "type": "custom",
+  "segment": "top",
+  "source": "widgets/my_widget.py",
+  "class": "MyWidget",
+  "params": { "min": 0, "max": 100, "colour": [0, 255, 0] }
+}
+```
+
+- `source` (required) — path to a single `.py` file, resolved relative to
+  `config/` (so the example is `config/widgets/my_widget.py`). Absolute paths,
+  non-`.py` files and paths escaping `config/` (including symlinks) are
+  rejected. The file must exist at startup.
+- `class` (required) — the name of the widget class in that file.
+- **One widget class per file** is the rule: a second config entry using the
+  same `source` with a different `class` is rejected. Reloading replaces the
+  whole file, so unrelated widgets are not affected.
+- `params` (optional) — a **free-form JSON object** whose purpose is
+  per-instance configuration: one `.py` file can drive several segments or
+  entries with different settings. The core does not interpret or validate its
+  contents beyond requiring a JSON object; it is deep-copied and passed to the
+  class constructor as the third argument (`{}` when omitted). Decide the keys
+  your widget accepts and document them in the file itself.
+
+#### Module restrictions
+
+The file is loaded by path as a **standalone module** (`__package__ = ""`),
+not as a package:
+
+- The standard library and the installed `led_matrix_ha_display` package are
+  importable.
+- Relative imports (`from .foo import ...`) and package/`__init__.py`
+  semantics are not supported, and the core never changes `sys.path`. Put
+  helper functions in the same `.py` file.
+- A file may define only **one widget class**; helper functions belong in
+  the same file. Do not put other widget classes there — reloading the file
+  would reload them too, which is why one widget class per file is required.
+
+#### Class contract
+
+```python
+class MyWidget:
+    def __init__(self, width: int, height: int, params: dict):
+        ...
+
+    def entities(self) -> list[dict]:
+        ...
+
+    def render(self, values, t: float) -> bytes:
+        ...
+
+    # optional
+    def wants_animation(self) -> bool:
+        ...
+```
+
+- The class is instantiated once per widget entry at startup and that
+  **instance stays alive for the whole run**: instance attributes persist
+  between draw cycles, and each widget entry has its own instance.
+- `width`, `height` are the widget's content rectangle in pixels (the segment
+  minus its outline ring); rendering uses local coordinates `0..width-1`,
+  `0..height-1`.
+- `entities()` is called once at startup (and after a reload) and returns a
+  list of entity configurations declaring the Home Assistant values the widget
+  needs. Each entry is a dict:
+  - `entity_id` (required) — e.g. `"sensor.solax_battery_capacity"` or
+    `"weather.home"` for a forecast.
+  - `source` (optional) — `"state"` (default) for the entity's numeric state,
+    `"attribute"` for one of its attributes, or `"weather_forecast"` for a
+    weather entity's daily forecast.
+  - `attribute` (required when `source` is `"attribute"`, rejected otherwise)
+    — the attribute name, e.g. `"battery_level"`.
+  - `forecast_type` (optional, only with `source == "weather_forecast"`) —
+    `"daily"` is the only supported value (and the default); rejected for
+    other sources.
+
+  For state and attribute entries only a **single numeric value** is
+  supported: a non-numeric or missing state/attribute becomes an `unusable`
+  value, and a failed request becomes an `error` value. `weather_forecast`
+  entries ask the core to call Home Assistant's `weather.get_forecasts`
+  action (`POST /api/services/weather/get_forecasts?return_response=true`,
+  HA 2024.3+) once per unique `(entity_id, forecast_type)` per cycle; the
+  full daily list is passed through unchanged (the widget decides how many
+  days to show). A missing/malformed forecast, an empty daily list or an
+  unavailable entity is `unusable`; request/HTTP/JSON failures are `error`.
+  Exact duplicate entries are rejected; an empty `entities()` list is allowed.
+  The core fetches each unique request once per cycle and never asks custom
+  code to talk to Home Assistant itself.
+- `render(values, t)` computes the segment's pixels:
+  - `values` is a list in the same order as `entities()` returned the specs.
+    Each item is an immutable object with `entity_id`, `source`, `attribute`,
+    `kind` (`"ok"`, `"unusable"` or `"error"`), `value` (float when
+    `kind == "ok"` for state/attribute entries, otherwise `None`), `unit`,
+    `detail` (failure text) and `forecast`.
+  - `forecast` is a tuple of immutable `ForecastDay` entries — empty unless
+    `source == "weather_forecast"` and `kind == "ok"`. Each `ForecastDay`
+    has `datetime` (HA's ISO string or `None`), `condition` (HA condition
+    string or `None`, e.g. `"sunny"`, `"partlycloudy"`, `"rainy"`),
+    `temperature`, `templow` and `precipitation` (floats, or `None` for
+    missing/non-numeric fields). Extra HA fields (wind, humidity, UV, ...)
+    are dropped.
+  - `t` is the number of seconds since the program started (monotonic), for
+    animation.
+  - Return the raw RGB24 frame: exactly `width * height * 3` bytes, row-major,
+    top-left origin (`bytes`, `bytearray` or `memoryview` are accepted and
+    normalised to `bytes`). Returning another type or the wrong length is a
+    render failure.
+- `wants_animation()` is optional. When present and returning `true`, `render`
+  is called on every render-loop frame (~20 fps) with an advancing `t`; when
+  absent or `false`, `render` runs only when fetched values change. A widget
+  with no declared entities renders once at startup (and again after a reload).
+  With declared entities, the first render waits until every declared entity
+  has a result, so `values` always has one item per spec.
+
+You can import drawing helpers from the installed package in your widget file,
+for example `led_matrix_ha_display.compositor` (`blit_mono`, `scale_colour`,
+`draw_line`, ...) and `led_matrix_ha_display.text` (`load_font`,
+`error_sprite`, `unknown_sprite`, ...).
+
+#### Errors and reloading
+
+- Fetch failures are handled by the core like built-in widgets: if any declared
+  entity result has `kind == "error"`, the last good frame is shown dimmed for
+  `stale_after` seconds (scaled by `stale_brightness`), then the core draws ❌.
+  One warning is logged per outage and one info message on recovery.
+  `stale_after: 0` disables the grace window, so ❌ appears immediately.
+- `unusable` values are passed to your `render` method (with `value=None`,
+  and an empty `forecast` tuple for forecast entries); draw whatever you want
+  for them (showing ❓ is recommended).
+- An exception raised by `render` or `wants_animation`, or an invalid return
+  value, is caught: the widget enters the same error state (dimmed last good
+  frame during grace, then ❌), logs once per outage, and is retried only on a
+  fresh fetch result or after a reload.
+- Startup problems (missing file, import error, missing class, constructor or
+  `entities()` failure, malformed declarations) fail fast as explained
+  configuration errors before the panel opens.
+- **Automatic reload:** source files are checked once per second by
+  modification time. When one changes, the new module is loaded and every
+  widget entry using that file is rebuilt with the same `width`, `height` and
+  `params`; all-or-nothing per file. On success the new instances replace the
+  old ones in place, runtime state/grace is fresh (old instance attributes are
+  discarded) and changed `entities()` declarations are picked up by a rebuilt
+  fetch plan. If the new file fails in any way, the previous version keeps
+  running, one explained error is logged, and another reload is attempted only
+  when the file changes again. Editing a source file never requires a restart.
+
+#### Example
+
+`config/widgets/threshold_bar.py`:
+
+```python
+class ThresholdBar:
+    def __init__(self, width, height, params):
+        self.width = width
+        self.height = height
+        self.min = params.get("min", 0)
+        self.max = params.get("max", 100)
+        self.colour = tuple(params.get("colour", (0, 255, 0)))
+
+    def entities(self):
+        return [{"entity_id": "sensor.solax_battery_capacity"}]
+
+    def render(self, values, t):
+        frame = bytearray(self.width * self.height * 3)
+        value = values[0].value
+        if values[0].kind != "ok" or value is None:
+            return bytes(frame)  # consider drawing ❌/❓ helpers here
+        frac = max(0.0, min(1.0, (value - self.min) / (self.max - self.min)))
+        filled = int(frac * self.height)
+        colour = bytes(self.colour)
+        for y in range(self.height - filled, self.height):
+            row = y * self.width * 3
+            for x in range(self.width):
+                frame[row + x * 3:row + x * 3 + 3] = colour
+        return bytes(frame)
+```
+
+#### Shipped test modules
+
+Two ready-to-run custom widget modules are included and referenced by
+`config/display.json.example` (a full-matrix 30-second slideshow cycling
+them):
+
+- `config/widgets/color_radar.py` — class `ColorRadar`: a continuously
+  rotating, concentric rainbow radar pattern filling the inscribed disc of
+  the segment (black outside the disc). No Home Assistant entities, always
+  animating. Optional `params.speed` (number, default `1.0`) scales the
+  animation rate; invalid/non-positive values fall back to `1.0`.
+- `config/widgets/weather.py` — class `Weather`: a 5-day vertical forecast
+  list (rows in HA order) with a coloured procedural 10×10 weather symbol,
+  rounded whole-degree temperature (`22°`, `-5°`) and precipitation amount
+  (`0.5mm`) per row; unused rows stay black if fewer days are returned.
+  Conditions map to sun/moon/cloudy/partly-cloudy/fog/rain/pouring/snow/
+  snowy-rainy/hail/lightning/lightning-rainy/windy/windy-variant/
+  exceptional symbols, with an unknown-condition fallback. Required
+  `params.entity_id` names the HA `weather.*` entity; optional `params.days`
+  (integer ≥ 1, default `5`) picks the number of rows sliced client-side
+  from the full forecast list.
+
+Example entries:
+
+```json
+{
+  "type": "custom", "segment": "main",
+  "source": "widgets/color_radar.py", "class": "ColorRadar",
+  "params": { "speed": 1.0 }
+}
+```
+
+```json
+{
+  "type": "custom", "segment": "main",
+  "source": "widgets/weather.py", "class": "Weather",
+  "params": { "entity_id": "weather.home", "days": 5 }
+}
+```
+
 ## Validation
 
 Configuration is validated strictly before anything is shown. Every problem

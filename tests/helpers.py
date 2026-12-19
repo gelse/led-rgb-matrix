@@ -15,7 +15,11 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
-from led_matrix_ha_display.ha_client import EntityResult, HistoryResult  # noqa: E402
+from led_matrix_ha_display.ha_client import (  # noqa: E402
+    EntityResult,
+    ForecastResult,
+    HistoryResult,
+)
 from led_matrix_ha_display.text import configure_font  # noqa: E402
 
 
@@ -38,14 +42,18 @@ class FakeClient:
                 an ok result (value 0.0) so a whole plan can run.
     histories:  {tuple(entity_ids): HistoryResult} — unknown entity tuples
                 fall back to an empty ok result.
-    calls:      ("value", entity_id) and ("history", entity_ids, seconds)
-                in call order, for asserting request wiring.
+    forecasts:  {(entity_id, forecast_type): ForecastResult} — unknown
+                keys fall back to an empty ok forecast.
+    calls:      ("value", entity_id), ("forecast", entity_id, type) and
+                ("history", entity_ids, seconds) in call order.
     """
 
     def __init__(self, values: dict | None = None,
-                 histories: dict | None = None) -> None:
+                 histories: dict | None = None,
+                 forecasts: dict | None = None) -> None:
         self.values = dict(values or {})
         self.histories = dict(histories or {})
+        self.forecasts = dict(forecasts or {})
         self.calls: list[tuple] = []
 
     def get_value(self, entity_id: str) -> EntityResult:
@@ -59,6 +67,13 @@ class FakeClient:
         self.calls.append(("history", tuple(entity_ids), seconds_back))
         return self.histories.get(
             tuple(entity_ids), HistoryResult("ok")
+        )
+
+    def get_forecast(self, entity_id: str,
+                     forecast_type: str = "daily") -> ForecastResult:
+        self.calls.append(("forecast", entity_id, forecast_type))
+        return self.forecasts.get(
+            (entity_id, forecast_type), ForecastResult("ok")
         )
 
 
